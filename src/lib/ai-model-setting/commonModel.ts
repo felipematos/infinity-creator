@@ -13,7 +13,7 @@ import { MappingRule, Condition, Transform } from "@/utils/tools/mapping";
 // ------------------- New Type Definitions for Extensibility -------------------
 
 export type ApiInputSchema = {
-    provider: 'fal' | 'runway' | 'kling' | 'huggingface' | 'replicate' | string;
+    provider: 'fal' | 'runway' | 'kie' | 'huggingface' | 'replicate' | string;
     endpoint?: string;                            // 如果能提前定死端点，可放这
     variant_endpoint?: string;
     options?: {

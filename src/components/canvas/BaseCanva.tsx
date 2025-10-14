@@ -161,9 +161,7 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
   const [isCanvasReady, setIsCanvasReady] = useState(false);
   const [viewport, setViewport] = useState({ x: 0, y: 0, scale: 1 });
   const [isClient, setIsClient] = useState(false);
-
-  // default canvas only load once: read if it has been loaded before
-  const hasLoadedDefaultCanvas = useSettingValue<boolean>('canvas_default_loaded') === true;
+  const isInitialMount = useRef(true);
 
   // Show preview placeholder for generation
   const showPreviewPlaceholder = useCallback((count: number = 1, text?: string) => {
@@ -546,7 +544,7 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
     } finally {
       setIsStorageLoaded(true);
     }
-  }, []);
+  }, [canvasId]);
 
   // Load from storage on mount with error handling
   useEffect(() => {
@@ -560,44 +558,37 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
       }
     };
     loadStorage();
-  }, [loadFromStorage]);
+  }, []); // Only run on mount
 
   // Auto-save to storage when images change (with debounce)
   useEffect(() => {
     if (!isStorageLoaded) return; // Don't save until we've loaded
-
 
     const timeoutId = setTimeout(() => {
       saveToStorage();
     }, 1000); // Save after 1 second of no changes
 
     return () => clearTimeout(timeoutId);
-  }, [
-    images,
-    viewport,
-    isStorageLoaded,
-    saveToStorage,
-  ]);
+  }, [images, videos, viewport, isStorageLoaded, saveToStorage]);
 
-  // Load default images only if no saved state - prevent recursive calls
+  // Initialize default canvas only on first load
   useEffect(() => {
     if (typeof window === 'undefined') return; // Skip on server
     if (!isStorageLoaded) return;
-    if (images.length > 0 || videos.length > 0) return; // Already have images from storage
-    if (hasLoadedDefaultCanvas) return; // the default canvas has been loaded, so no need to load again
 
-    // Use a flag to prevent multiple executions
-    let isLoading = false;
+    // Check if this specific canvas has any saved state
+    const canvasState = canvasStorage.getCanvasState(canvasId);
+    if (canvasState) return; // Canvas already has saved state
 
-    const loadDefaultCanvas = async () => {
-      if (isLoading) return;
-      isLoading = true;
+    // Check if we've already initialized this canvas
+    const hasInitialized = localStorage.getItem(`canvas-initialized-${canvasId}`);
+    if (hasInitialized) return;
 
+    // Initialize empty canvas for first-time load
+    const initializeCanvas = async () => {
       try {
-        console.log('Loading default canvas...');
+        console.log(`Initializing canvas ${canvasId} for the first time...`);
 
-        // Skip network requests and use empty canvas for faster loading
-        console.log('Using empty canvas for faster loading');
         const emptyCanvas = {
           state: {
             elements: [],
@@ -609,40 +600,151 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
           videos: []
         };
 
-        await canvasStorage.importCanvasData(emptyCanvas, canvasId);
+        // Save the empty canvas state
+        canvasStorage.saveCanvasState(emptyCanvas.state, canvasId);
 
-        // mark that the default canvas has been loaded (persistent)
-        useUserSettingStore.getState().setSetting('canvas_default_loaded', true, {
-          persistent: true,
-          category: 'canvas',
-          description: 'Default canvas imported once'
-        });
+        // Mark this canvas as initialized
+        localStorage.setItem(`canvas-initialized-${canvasId}`, 'true');
 
-        console.log('Default canvas loaded successfully');
+        console.log(`Canvas ${canvasId} initialized successfully`);
       } catch (err) {
-        console.error('Failed to load default canvas:', err);
-        console.error('Error details:', (err as Error).message);
+        console.error(`Failed to initialize canvas ${canvasId}:`, err);
       }
+    };
 
-      isLoading = false;
-    }
-
-    loadDefaultCanvas()
-  }, [isStorageLoaded, hasLoadedDefaultCanvas, images.length, videos.length, canvasId]);
+    initializeCanvas();
+  }, [isStorageLoaded, canvasId]);
 
   // Reload canvas data when canvasId changes
   useEffect(() => {
-    if (isStorageLoaded && canvasId) {
-      const reloadStorage = async () => {
-        try {
-          await loadFromStorage();
-        } catch (error) {
-          console.error('Failed to reload storage for canvas:', canvasId, error);
-        }
-      };
-      reloadStorage();
+    // Skip on initial mount - let the initial load effect handle it
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
     }
-  }, [canvasId, isStorageLoaded, loadFromStorage]);
+
+    // Clear current canvas content
+    setImages([]);
+    setVideos([]);
+    setSelectedIds([]);
+    setIsStorageLoaded(false);
+
+    // Load new canvas data
+    const reloadStorage = async () => {
+      try {
+        const canvasState = canvasStorage.getCanvasState(canvasId);
+        if (!canvasState) {
+          setIsStorageLoaded(true);
+          return;
+        }
+
+        const loadedImages: PlacedImage[] = [];
+        const loadedVideos: PlacedVideo[] = [];
+
+        for (const element of canvasState.elements) {
+          if (element.type === "image" && element.imageId) {
+            const imageData = await canvasStorage.getImage(element.imageId);
+
+            if (imageData) {
+              loadedImages.push({
+                id: element.id,
+                src: imageData.originalDataUrl,
+                x: element.transform.x,
+                y: element.transform.y,
+                width: element.width || 300,
+                height: element.height || 300,
+                rotation: element.transform.rotation,
+                ...(element.transform.cropBox && {
+                  cropX: element.transform.cropBox.x,
+                  cropY: element.transform.cropBox.y,
+                  cropWidth: element.transform.cropBox.width,
+                  cropHeight: element.transform.cropBox.height,
+                }),
+                meta: imageData?.meta,
+              });
+            }
+          } else if (element.type === "video" && element.videoId) {
+            const videoData = await canvasStorage.getVideo(element.videoId);
+
+            if (videoData) {
+              loadedVideos.push({
+                id: element.id,
+                src: videoData.originalDataUrl,
+                x: element.transform.x,
+                y: element.transform.y,
+                width: element.width || 300,
+                height: element.height || 300,
+                rotation: element.transform.rotation,
+                isVideo: true,
+                duration: element.duration || videoData.duration,
+                currentTime: element.currentTime || 0,
+                isPlaying: element.isPlaying || false,
+                volume: element.volume || 1,
+                muted: element.muted || false,
+                isLoaded: false,
+                ...(element.transform.cropBox && {
+                  cropX: element.transform.cropBox.x,
+                  cropY: element.transform.cropBox.y,
+                  cropWidth: element.transform.cropBox.width,
+                  cropHeight: element.transform.cropBox.height,
+                }),
+                meta: videoData?.meta,
+                isAudio: videoData?.isAudio,
+              });
+            }
+          } else if (element.type === "audio" && element.videoId) {
+            const videoData = await canvasStorage.getVideo(element.videoId);
+            if (videoData) {
+              loadedVideos.push({
+                id: element.id,
+                src: videoData.originalDataUrl,
+                x: element.transform.x,
+                y: element.transform.y,
+                width: element.width || 300,
+                height: element.height || 300,
+                rotation: element.transform.rotation,
+                isVideo: false,
+                duration: element.duration || videoData.duration,
+                currentTime: element.currentTime || 0,
+                isPlaying: element.isPlaying || false,
+                volume: element.volume || 1,
+                muted: element.muted || false,
+                isLoaded: false,
+                ...(element.transform.cropBox && {
+                  cropX: element.transform.cropBox.x,
+                  cropY: element.transform.cropBox.y,
+                  cropWidth: element.transform.cropBox.width,
+                  cropHeight: element.transform.cropBox.height,
+                }),
+                meta: videoData?.meta,
+                isAudio: true,
+              });
+            }
+          }
+        }
+
+        // Set loaded images and videos
+        if (loadedImages.length > 0) {
+          setImages(loadedImages);
+        }
+
+        if (loadedVideos.length > 0) {
+          setVideos(loadedVideos);
+        }
+
+        // Restore viewport if available
+        if (canvasState.viewport) {
+          setViewport(canvasState.viewport);
+        }
+      } catch (error) {
+        console.error('Failed to reload canvas:', canvasId, error);
+      } finally {
+        setIsStorageLoaded(true);
+      }
+    };
+
+    reloadStorage();
+  }, [canvasId]); // Only depend on canvasId changes
 
 
   /* ----------------------- helpers ---------------------------- */

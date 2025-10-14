@@ -20,5 +20,53 @@
             "imageVideo": "🎬 Processamento de Imagem e Vídeo",
             "infiniteCanvas": "🖼️ Criação de Canvas Infinito"
         }
+    },
+    "provider-settings": {
+        "title": "Provedores de API",
+        "description": "Configure chaves de API e gerencie modelos para cada provedor",
+        "apiKey": "Chave de API",
+        "apiKeyPlaceholder": "Digite a chave de API {{provider}}",
+        "manageModels": "Gerenciar Modelos",
+        "imageModels": "Modelos de Imagem",
+        "videoModels": "Modelos de Vídeo",
+        "modelsAvailable": "modelos disponíveis",
+        "enabled": "ativado",
+        "disabled": "desativado",
+        "image": "imagem",
+        "video": "vídeo"
+    },
+    "settings-dialog": {
+        "title": "Configurações",
+        "description": "Personalize as configurações do seu aplicativo aqui",
+        "apiProviders": "Provedores de API",
+        "language": "Idioma",
+        "about": "Sobre",
+        "aboutDescription": "Um editor de imagem e vídeo de canvas infinito com integração abrangente de modelos de IA.",
+        "builtWith": "Construído com Next.js 15, React 19 e React Konva."
+    },
+    "language-settings": {
+        "title": "Idioma",
+        "description": "Selecione seu idioma de exibição preferido",
+        "displayLanguage": "Idioma de Exibição",
+        "displayLanguageDescription": "Escolha o idioma da interface do aplicativo",
+        "selectLanguage": "Idioma"
+    },
+    "canvas-sidebar": {
+        "title": "Meus Canvas",
+        "newCanvas": "Novo Canvas",
+        "createNewCanvas": "Criar Novo Canvas",
+        "canvasName": "Nome do canvas...",
+        "create": "Criar",
+        "cancel": "Cancelar",
+        "edit": "Editar",
+        "delete": "Excluir",
+        "deleteLastCanvas": "Você não pode excluir o último canvas.",
+        "exportSuccess": "Exportado com sucesso, download iniciado",
+        "exportFailed": "Falha na exportação, tente novamente",
+        "importSuccess": "Importação bem-sucedida, {{count}} canvas importados",
+        "importFailed": "Falha na importação, verifique o formato do arquivo",
+        "defaultCanvasName": "Meu Primeiro Canvas",
+        "export": "Exportar",
+        "import": "Importar"
     }
 }

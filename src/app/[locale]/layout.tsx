@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Fraunces } from "next/font/google";
+import { Inter } from "next/font/google";
 import "@/style/globals.css";
 
 import TranslationsProvider from '@/components/provider/TranslationsProvider';
@@ -9,10 +9,10 @@ import AnalyzeProvider from '@/components/provider/AnalyzeProvider';
 
 import { notFound } from 'next/navigation';
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  style: ['normal', 'italic'],
-  subsets: ["latin"],
+const inter = Inter({
+  weight: ['300', '400', '500', '600', '700', '800'],
+  subsets: ['latin'],
+  variable: '--font-inter',
 });
 
 type Props = {
@@ -44,7 +44,7 @@ export default async function PageLayout(props: Props) {
     <div>
       <AnalyzeProvider />
       <div
-        className={`antialiased ${fraunces.className}`}
+        className={`antialiased ${inter.className}`}
       >
         <TranslationsProvider
           namespaces={i18nNamespaces}

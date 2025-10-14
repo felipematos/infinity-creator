@@ -59,7 +59,7 @@ import { handleGeneration_switch } from '@/utils/handleGeneration/handleSwitch';
 import imageCompression from 'browser-image-compression';
 import { extractAudioFromVideo, convertAudioToMp3, getMediaDuration } from '@/utils/tools/MediaProcess';
 
-import { SettingDialog } from "@/components/canvas/SettingDialog";
+import { MainSettingsDialog } from "@/components/application/main-settings-dialog";
 import { TooltipLabel } from "@/components/ui/tooltip-label"
 import {
     Tooltip,
@@ -904,7 +904,11 @@ const AiMultiGeneratorApp = forwardRef<AiAppRef, AppProps>(({
                         {/* Advanced Settings Button - Top Right */}
                         {(
                             <div className="z-10 flex flex-wrap gap-2 items-center justify-end">
-                                <SettingDialog isOpen={showSettingDialog} onOpenChange={setShowSettingDialog} />
+                                <MainSettingsDialog
+                                    open={showSettingDialog}
+                                    onOpenChange={setShowSettingDialog}
+                                    defaultCategory={undefined}
+                                />
                                 {selectedModelConfig?.customParameters && selectedModelConfig.customParameters.length > 0 && (
                                     <AdvancedSettingsDialog
                                         form={form}

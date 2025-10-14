@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { canvasStorage } from '@/lib/storage';
+import { MainSettingsDialog } from '@/components/application/main-settings-dialog';
 
 interface Canvas {
   id: string;
@@ -70,10 +71,10 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success('Exported successfully, download started');
+      toast.success(t('components:canvas-sidebar.exportSuccess'));
     } catch (error) {
       console.error('Failed to export canvas data:', error);
-      toast.error('Export failed, please try again');
+      toast.error(t('components:canvas-sidebar.exportFailed'));
     }
   };
 
@@ -152,7 +153,7 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
           // Create default canvas if none exist
           const defaultCanvas: Canvas = {
             id: 'canvas-1',
-            name: 'My First Canvas',
+            name: t('components:canvas-sidebar.defaultCanvasName'),
             createdAt: Date.now(),
             updatedAt: Date.now()
           };
@@ -197,7 +198,7 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
   // Delete canvas
   const deleteCanvas = (canvasId: string) => {
     if (canvases.length <= 1) {
-      alert('You cannot delete the last canvas.');
+      alert(t('components:canvas-sidebar.deleteLastCanvas'));
       return;
     }
 
@@ -264,33 +265,33 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
         )}>
           {/* Header */}
           <div className="p-4 border-b border-gray-700">
-            <h2 className="text-lg font-semibold mb-4 text-gray-100">My Canvases</h2>
-            
+            <h2 className="text-lg font-semibold mb-4 text-gray-100">{t('components:canvas-sidebar.title')}</h2>
+
             {/* New Canvas Button */}
             <Dialog>
               <DialogTrigger asChild>
                 <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white" size="sm">
                   <Plus className="h-4 w-4 mr-2" />
-                  New Canvas
+                  {t('components:canvas-sidebar.newCanvas')}
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Create New Canvas</DialogTitle>
+                  <DialogTitle>{t('components:canvas-sidebar.createNewCanvas')}</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4">
                   <Input
-                    placeholder="Canvas name..."
+                    placeholder={t('components:canvas-sidebar.canvasName')}
                     value={newCanvasName}
                     onChange={(e) => setNewCanvasName(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && createNewCanvas()}
                   />
                   <div className="flex gap-2">
                     <Button onClick={createNewCanvas} disabled={!newCanvasName.trim()}>
-                      Create
+                      {t('components:canvas-sidebar.create')}
                     </Button>
                     <Button variant="outline" onClick={() => setNewCanvasName('')}>
-                      Cancel
+                      {t('components:canvas-sidebar.cancel')}
                     </Button>
                   </div>
                 </div>
@@ -305,16 +306,14 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
                 <Card
                   key={canvas.id}
                   className={cn(
-                    "cursor-pointer transition-colors hover:bg-accent",
-                    currentCanvasId === canvas.id && "bg-accent border-primary"
+                    "cursor-pointer transition-colors hover:bg-gray-800/50",
+                    currentCanvasId === canvas.id && "bg-gray-800 border-primary"
                   )}
+                  onClick={() => onCanvasSelect(canvas.id)}
                 >
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
-                      <div
-                        className="flex items-center gap-2 flex-1"
-                        onClick={() => onCanvasSelect(canvas.id)}
-                      >
+                      <div className="flex items-center gap-2 flex-1">
                         <FileText className="h-4 w-4 text-gray-400" />
                         {editingCanvasId === canvas.id ? (
                           <Input
@@ -325,6 +324,7 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
                               if (e.key === 'Escape') cancelEdit();
                             }}
                             onBlur={saveEdit}
+                            onClick={(e) => e.stopPropagation()}
                             className="h-6 text-sm bg-gray-800 text-gray-100 border-gray-600"
                             autoFocus
                           />
@@ -382,31 +382,28 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
           <div className="p-4 border-t border-border space-y-2">
             {/* Export/Import Canvas */}
             <div className="space-y-2">
-              <Button 
-                variant="outline" 
-                className="w-full justify-start" 
+              <Button
+                variant="outline"
+                className="w-full justify-start"
                 size="sm"
                 onClick={handleExportCanvas}
               >
                 <Download className="h-4 w-4 mr-2" />
-                Export Canvas
+                {t('components:canvas-sidebar.export')}
               </Button>
-              <Button 
-                variant="outline" 
-                className="w-full justify-start" 
+              <Button
+                variant="outline"
+                className="w-full justify-start"
                 size="sm"
                 onClick={handleImportCanvas}
               >
                 <Upload className="h-4 w-4 mr-2" />
-                Import Canvas
+                {t('components:canvas-sidebar.import')}
               </Button>
             </div>
-            
+
             {/* Settings */}
-            <Button variant="outline" className="w-full justify-start" size="sm">
-              <Settings className="h-4 w-4 mr-2" />
-              Settings
-            </Button>
+            <MainSettingsDialog />
           </div>
         </div>
       </div>

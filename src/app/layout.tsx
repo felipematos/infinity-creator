@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { Ubuntu } from "next/font/google";
+import { Inter } from "next/font/google";
 import "@/style/globals.css";
 
 import i18nConfig from '@/lib/i18n/i18nConfig';
 
-const ubuntu = Ubuntu({
-  weight: ['300', '400', '500', '700'],
+const inter = Inter({
+  weight: ['300', '400', '500', '600', '700', '800'],
   subsets: ['latin'],
-  variable: '--font-ubuntu',
+  variable: '--font-inter',
 });
 
 type Props = {
@@ -19,8 +19,8 @@ export default async function RootLayout(props: Props) {
       children
   } = props;
   return (
-    <html suppressHydrationWarning className={ubuntu.variable}>
-      <body suppressHydrationWarning className={ubuntu.className}>
+    <html suppressHydrationWarning className={inter.variable}>
+      <body suppressHydrationWarning className={inter.className}>
         {children}
       </body>
     </html>

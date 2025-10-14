@@ -20,6 +20,53 @@
             "imageVideo": "🎬 图像和视频处理",
             "infiniteCanvas": "🖼️ 无限画布创作"
         }
+    },
+    "provider-settings": {
+        "title": "API 提供商",
+        "description": "配置 API 密钥并管理每个提供商的模型",
+        "apiKey": "API 密钥",
+        "apiKeyPlaceholder": "输入 {{provider}} API 密钥",
+        "manageModels": "管理模型",
+        "imageModels": "图像模型",
+        "videoModels": "视频模型",
+        "modelsAvailable": "个可用模型",
+        "enabled": "已启用",
+        "disabled": "已禁用",
+        "image": "图像",
+        "video": "视频"
+    },
+    "settings-dialog": {
+        "title": "设置",
+        "description": "在此处自定义您的应用程序设置",
+        "apiProviders": "API 提供商",
+        "language": "语言",
+        "about": "关于",
+        "aboutDescription": "一个具有全面 AI 模型集成的无限画布图像和视频编辑器。",
+        "builtWith": "使用 Next.js 15、React 19 和 React Konva 构建。"
+    },
+    "language-settings": {
+        "title": "语言",
+        "description": "选择您的首选显示语言",
+        "displayLanguage": "显示语言",
+        "displayLanguageDescription": "选择应用程序界面的语言",
+        "selectLanguage": "语言"
+    },
+    "canvas-sidebar": {
+        "title": "我的画布",
+        "newCanvas": "新建画布",
+        "createNewCanvas": "创建新画布",
+        "canvasName": "画布名称...",
+        "create": "创建",
+        "cancel": "取消",
+        "edit": "编辑",
+        "delete": "删除",
+        "deleteLastCanvas": "无法删除最后一个画布。",
+        "exportSuccess": "导出成功，下载已开始",
+        "exportFailed": "导出失败，请重试",
+        "importSuccess": "导入成功，已导入 {{count}} 个画布",
+        "importFailed": "导入失败，请检查文件格式",
+        "defaultCanvasName": "我的第一个画布",
+        "export": "导出",
+        "import": "导入"
     }
-
 }

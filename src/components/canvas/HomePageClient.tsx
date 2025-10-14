@@ -2,8 +2,8 @@
 
 import { useState, lazy, Suspense, useEffect } from 'react';
 import { RecentGeneration_tmp } from '@/components/application/recent-generation';
-import LanguageSelector from '@/components/basicLayout/LanguageSelector';
 import CanvasWrapper from '@/components/canvas/CanvasWrapper';
+import AiMultiGeneratorApp from '@/components/application/ai-multi-generator-canva';
 
 const CanvasSidebar = lazy(() => import('@/components/canvas/CanvasSidebar').then(mod => ({ default: mod.CanvasSidebar })));
 
@@ -30,12 +30,7 @@ export function HomePageClient({ locale }: HomePageClientProps) {
 
   return (
     <>
-      <div className="min-h-screen flex mx-auto flex-col px-2 py-8 relative">
-        {/* Language Selector - Top Right */}
-        <div className="absolute top-4 right-4 z-50">
-          <LanguageSelector currentLocale={locale} />
-        </div>
-
+      <div className="min-h-screen flex mx-auto flex-col relative">
         {/* Canvas Sidebar */}
         <Suspense fallback={<div>Loading...</div>}>
           <CanvasSidebar
@@ -46,12 +41,17 @@ export function HomePageClient({ locale }: HomePageClientProps) {
           />
         </Suspense>
 
-        {/* Canvas container - takes most of the available space */}
+        {/* Canvas container - takes full viewport height */}
         <div className="flex-1">
           <CanvasWrapper
-            containerHeight="calc(100vh - 50px)"
+            containerHeight="100vh"
             canvasId={currentCanvasId}
           />
+        </div>
+
+        {/* AI Generation Panel - Floating at bottom */}
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-4xl w-full px-4">
+          <AiMultiGeneratorApp />
         </div>
 
         <RecentGeneration_tmp />
