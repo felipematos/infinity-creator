@@ -3,15 +3,7 @@ import type { Metadata, ResolvingMetadata } from 'next'
 import i18nConfig, { languageAltertive } from '@/lib/i18n/i18nConfig';
 import initTranslations from '@/lib/i18n/i18n';
 
-
-import { cn } from '@/lib/utils';
-import { page_basic_css } from '@/lib/custom';
-
-
-
-import BaseCanva from '@/components/canvas/BaseCanva';
-import { RecentGeneration_tmp } from '@/components/application/recent-generation';
-import UserGuideBanner from '@/components/ui/UserGuideBanner';
+import { HomePageClient } from '@/components/canvas/HomePageClient';
 
 
 type Props = {
@@ -67,27 +59,9 @@ export default async function Home(props: Props) {
   // i18n
 
   return (
-    <>
-      <div className="min-h-screen flex mx-auto flex-col px-2 py-8">
-        {/* User Guide Banner */}
-        <div className="mb-4">
-          <UserGuideBanner />
-        </div>
-
-        {/* Canvas container - takes most of the available space */}
-        <div className="">
-          <BaseCanva
-    
-            containerHeight="calc(100vh - 50px)"
-          />
-        </div>
-
-
-        <RecentGeneration_tmp />
-
-      </div>
-    </>
-
+    <HomePageClient locale={locale} />
   );
+
 }
+
 

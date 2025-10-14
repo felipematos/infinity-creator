@@ -76,24 +76,41 @@ class CanvasStorage {
     private db: IDBPDatabase<CanvasDB> | null = null;
     private readonly DB_NAME = "infinite-canvas-db";
     private readonly DB_VERSION = 1;
-    private readonly STATE_KEY = "canvas-state";
     private readonly MAX_IMAGE_SIZE = 20 * 1024 * 1024; // 20MB max per image
     private readonly MAX_VIDEO_SIZE = 60 * 1024 * 1024; // 60MB max per video
 
+    // Get canvas-specific storage key
+    private getStateKey(canvasId: string): string {
+        return `canvas-state-${canvasId}`;
+    }
+
     async init() {
+        // Return early if on server
+        if (typeof window === 'undefined') {
+            this.db = null;
+            return this.db;
+        }
+        
+        // Return early if already initialized
         if (this.db) return this.db;
 
-        this.db = await openDB<CanvasDB>(this.DB_NAME, this.DB_VERSION, {
-            upgrade(db) {
-               
-                if (!db.objectStoreNames.contains("images")) {
-                    db.createObjectStore("images", { keyPath: "id" });
-                }
-                if (!db.objectStoreNames.contains("videos")) {
-                    db.createObjectStore("videos", { keyPath: "id" });
-                }
-            },
-        });
+        try {
+            this.db = await openDB<CanvasDB>(this.DB_NAME, this.DB_VERSION, {
+                upgrade(db) {
+                   
+                    if (!db.objectStoreNames.contains("images")) {
+                        db.createObjectStore("images", { keyPath: "id" });
+                    }
+                    if (!db.objectStoreNames.contains("videos")) {
+                        db.createObjectStore("videos", { keyPath: "id" });
+                    }
+                },
+            });
+        } catch (error) {
+            console.error("Failed to initialize IndexedDB:", error);
+            // Don't throw error - let components handle gracefully
+            this.db = null;
+        }
 
         return this.db;
     }
@@ -179,9 +196,9 @@ class CanvasStorage {
     }
 
     // Save canvas state to localStorage
-    saveCanvasState(state: CanvasState): void {
+    saveCanvasState(state: CanvasState, canvasId: string = "canvas-1"): void {
         try {
-            localStorage.setItem(this.STATE_KEY, JSON.stringify(state));
+            localStorage.setItem(this.getStateKey(canvasId), JSON.stringify(state));
         } catch (e) {
             console.error("Failed to save canvas state:", e);
             // Handle quota exceeded error
@@ -192,9 +209,9 @@ class CanvasStorage {
     }
 
     // Load canvas state from localStorage
-    getCanvasState(): CanvasState | null {
+    getCanvasState(canvasId: string = "canvas-1"): CanvasState | null {
         try {
-            const stored = localStorage.getItem(this.STATE_KEY);
+            const stored = localStorage.getItem(this.getStateKey(canvasId));
             return stored ? JSON.parse(stored) : null;
         } catch (e) {
             console.error("Failed to load canvas state:", e);
@@ -203,8 +220,8 @@ class CanvasStorage {
     }
 
     // Clear all stored data
-    async clearAll(): Promise<void> {
-        localStorage.removeItem(this.STATE_KEY);
+    async clearAll(canvasId: string = "canvas-1"): Promise<void> {
+        localStorage.removeItem(this.getStateKey(canvasId));
         if (!this.db) await this.init();
 
         // Clear images
@@ -282,11 +299,11 @@ class CanvasStorage {
         state: CanvasState;
         images: CanvasImage[];
         videos?: CanvasVideo[]; // Optional for backward compatibility
-    }): Promise<void> {
+    }, canvasId: string = "canvas-1"): Promise<void> {
         if (!this.db) await this.init();
 
         // Clear existing data
-        await this.clearAll();
+        await this.clearAll(canvasId);
 
         // Import images
         const imageTx = this.db!.transaction("images", "readwrite");
@@ -305,7 +322,7 @@ class CanvasStorage {
         }
 
         // Import state
-        this.saveCanvasState(data.state);
+        this.saveCanvasState(data.state, canvasId);
     }
 }
 

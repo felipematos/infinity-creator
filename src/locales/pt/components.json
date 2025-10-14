@@ -1,0 +1,24 @@
+{
+    "user-banner": {
+        "title": "🎨 Canvas Infinito AI OmniGen",
+        "freeBadge": "Grátis para Usar",
+        "onlineService": {
+            "title": "🚀 Recomendado: Serviço Online",
+            "description": "Acesse nosso serviço online com todos os recursos de IA - sem configuração necessária!",
+            "tryOnlineButton": "Experimentar Serviço Online",
+            "starOnGithubButton": "Estrela no GitHub"
+        },
+        "localSetup": {
+            "title": "Configuração Local",
+            "description": "Clique no ícone ⚙️ para configurar sua Chave de API para modelos fal.ai",
+            "getApiKey": "Obter Chave de API:",
+            "clientSideNote": "💡 Apenas no lado do cliente, garanta permissões adequadas",
+            "securityWarning": "As chaves de API são enviadas diretamente do seu navegador para os provedores de IA. Use em um ambiente de navegador seguro e exclua quando não for necessário."
+        },
+        "features": {
+            "multipleAi": "✨ Múltiplos Modelos de IA",
+            "imageVideo": "🎬 Processamento de Imagem e Vídeo",
+            "infiniteCanvas": "🖼️ Criação de Canvas Infinito"
+        }
+    }
+}

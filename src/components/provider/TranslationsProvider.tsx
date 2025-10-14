@@ -1,7 +1,7 @@
 'use client';
 
 import { I18nextProvider } from 'react-i18next';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState, useMemo } from 'react';
 import initTranslations from '@/lib/i18n/i18n';
 import { Resource, createInstance } from 'i18next';
 
@@ -16,9 +16,28 @@ export default function TranslationsProvider({
   namespaces: string[];
   resources: Resource;
 }) {
-  const i18n = createInstance();
+  const [i18n, setI18n] = useState(() => createInstance());
+  const [isInitialized, setIsInitialized] = useState(false);
 
-  initTranslations(locale, namespaces, i18n, resources);
+  useEffect(() => {
+    let cancelled = false;
+
+    const initI18n = async () => {
+      const instance = createInstance();
+      await initTranslations(locale, namespaces, instance, resources);
+
+      if (!cancelled) {
+        setI18n(instance);
+        setIsInitialized(true);
+      }
+    };
+
+    initI18n();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
 
   return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
 }

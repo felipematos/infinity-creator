@@ -1,0 +1,149 @@
+{
+    "ai-generator-app":{
+
+        "tabTitle": "AI Canva APP locale",
+        "modelLabel": "Modelo",
+        "promptPlaceholder": "Descreva sua ideia",
+        "characterCount": "{{current}}/{{max}}",
+
+        "apiSettings": {
+            "useCustomApiKey": "Usar Chave de API Personalizada:",
+            "none": "Nenhum"
+        },
+
+        "generationType": {
+            "selectType": "Escolher Tipo"
+        },
+    
+
+        "stepLabels": {
+            "uploadYourImage": "Carregue sua Imagem"
+        },
+    
+
+        "tips": {
+            "notSupported": "Este modelo não suporta referência de imagem"
+        },
+    
+
+        "buttons": {
+            "model": "Modelo",
+            "promptLibrary": "Biblioteca de Prompts", 
+            "endImageUpload": "Finalizar",
+            "style": "Estilo",
+            "generate": "Gerar",
+            "advancedSettings": "Configurações Avançadas",
+            "promptPreset": "Predefinição de Prompt",
+      
+            "chooseImage": "Escolher Imagem",
+            "choose": "Escolher",
+            "clear": "Limpar",
+            "remove": "Remover",
+            "clearAll": "Limpar Tudo"
+        },
+    
+
+        "imageUpload": {
+            "startImageLabel": "Imagem Inicial",
+            "endImageLabel": "Imagem Final",
+            "unsupported": "Não suportado",
+            "ignored": "Ignorado",
+            "uploadModes": {
+                "single": "Único",
+                "combine": "Combinar (2)"
+            },
+            "imageLabels": {
+                "firstImage": "Primeira Imagem",
+                "secondImage": "Segunda Imagem"
+            },
+            "status": {
+                "noImageSelected": "Nenhuma imagem selecionada",
+                "combinedPreview": "Visualização combinada →",
+                "selectTwoImages": "Selecione duas imagens para combinar automaticamente"
+            },
+            "altTexts": {
+                "uploaded": "imagem carregada",
+                "firstImage": "primeira imagem",
+                "secondImage": "segunda imagem", 
+                "mergedImage": "imagem mesclada"
+            },
+            "tooltips": {
+                "imageNotSupported": "Este modelo não suporta referência de imagem",
+                "uploadReference": "Carregar imagem de referência (máx {{maxImages}})",
+                "endImageNotSupported": "Este modelo não suporta referência de imagem final",
+                "uploadEndReference": "Carregar referência de imagem final (máx {{maxImages}})",
+                "uploadSingle": "Carregar 1 imagem (máx {{max}})"
+            }
+        },
+    
+
+        "mediaTypes": {
+            "audio": "Áudio",
+            "video": "Vídeo",
+            "tooltips": {
+                "uploadMedia": "Carregar {{type}} (máx {{max}})",
+                "mediaNotSupported": "Este modelo não suporta esta entrada de mídia"
+            }
+        },
+    
+ 
+        "form": {
+            "placeholders": {
+                "selectField": "Selecionar {{field}}",
+                "enterField": "Digitar {{field}}"
+            }
+        },
+    
+  
+        "promptProcessing": {
+            "noProcessing": "Sem processamento",
+            "translateToEnglish": "Traduzir para Inglês Para melhor resultado",
+            "enhancePrompt": "Melhorar prompt",
+            "displayModes": {
+                "raw": "Original",
+                "en": "EN",
+                "aiPlus": "AI+"
+            }
+        },
+    
+
+        "creditsMode": {
+            "free": "grátis",
+            "freeTooltip": "Usar cota gratuita, computação compartilhada, com marca d'água, público por padrão",
+            "useCredits": "usar créditos",
+            "useCreditsTooltip": "Usar créditos, geração mais rápida e privada",
+            "termsNote": "Nota: Ao usar este recurso, você concorda com os Termos de Serviço e Política de Privacidade do nosso site.",
+            
+        
+            "modeStatus": {
+                "creditMode": "Modo Crédito: Usar créditos, geração mais rápida e privada",
+                "freeMode": "Modo Gratuito: Usar cota gratuita, computação compartilhada, com marca d'água, público por padrão"
+            }
+        },
+    
+    
+        "generation": {
+            "maxQueueLabel": "Máximo simultâneo: {{current}}/{{max}}",
+            "generating": {
+                "tips1": "Isso pode levar um momento",
+                "tips2": "Gerando imagem..."
+            }
+        },
+    
+
+        "adapter": {
+            "removeStyle": "Remover Estilo",
+            "description": "Descrição:"
+        },
+    
+ 
+        "results": {
+          
+        },
+    
+       
+        "toast": {
+      
+        }
+    }
+}

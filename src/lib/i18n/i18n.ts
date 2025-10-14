@@ -16,8 +16,18 @@ export default async function initTranslations(
   if (!resources) {
     i18nInstance.use(
       resourcesToBackend(
-        (language: string, namespace: string) =>
-          import(`@/locales/${language}/${namespace}.json`)
+        async (language: string, namespace: string) => {
+          try {
+            // Attempt to dynamically import the translation file.
+            return await import(`@/locales/${language}/${namespace}.json`);
+          } catch (error) {
+            // If the file is missing, fall back to an empty object to avoid hanging.
+            console.warn(
+              `Missing translation for "${language}/${namespace}". Falling back to empty resources.`
+            );
+            return {};
+          }
+        }
       )
     );
   }
@@ -30,7 +40,7 @@ export default async function initTranslations(
     defaultNS: namespaces[0],
     fallbackNS: namespaces[0],
     ns: namespaces,
-    preload: resources ? [] : i18nConfig.locales
+    preload: resources ? [] : [locale] // Only preload current locale
   });
 
   return {

@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import { Stage, Layer, Rect, Text } from "react-konva";
+import { Stage, Layer } from "react-konva";
 import Konva from "konva";
-import { GithubBadge } from "@/components/canvas/GithubBadge";
-import { CanvasImage } from "./CanvasImage";
+
+
 import { CanvasImageEnhanced } from "./CanvasImageEnhanced";
 import CanvasImageMetaDialog from "./CanvasImageMetaDialog";
 import CanvasVideoMetaDialog from "./CanvasVideoMetaDialog";
@@ -39,10 +39,10 @@ import {
   handleTouchEnd as handleTouchEndUtil,
 } from "./functions/canvasFunctions";
 
-import { AiAppRef } from '@/components/application/ai-multi-generator-canva';
 
-import { debounce } from "@/utils/canvas/performance";
-import { MemoizedAiCanvaApp } from "./MemoizedAICanvaApp";
+
+
+
 import { MobileToolbar } from "@/components/canvas/MobileToolbar";
 
 
@@ -51,10 +51,9 @@ import { ActiveTaskInCanvas } from '@/components/application/recent-generation';
 
 import { handleImageRemoveBackground, handleImageUpcale } from "./functions/handleGeneration/handleImageUtils";
 
-import { handleGeneration_switch } from "@/utils/handleGeneration/handleSwitch";
-import { findLabelByModelId } from '@/lib/ai-model-setting/modelSetting';
 
-import { computePlacement, toImageBase64, toVideoBase64 } from "@/utils/tools/generationResultHelper";
+
+
 import { canvasStorage, type CanvasState, } from "@/lib/storage";
 import {
   imageToCanvasElement,
@@ -62,6 +61,7 @@ import {
 } from "@/utils/canvas/canvas-utils"
 import { normalizeToBase64 } from "@/utils/tools/ImagePreProcess";
 import { findSettingByModelId } from "@/lib/ai-model-setting/modelSetting";
+import { computePlacement } from "@/utils/tools/generationResultHelper";
 
 import { Switch } from "@/components/ui/shadcn-ui/switch";
 import { Label } from "@/components/ui/shadcn-ui/label";
@@ -69,11 +69,7 @@ import { Button } from "@/components/ui/shadcn-ui/button";
 
 import {
   handleGenerationStart,
-  handleGenerationUpdate,
   handleGenerationComplete,
-  canStartGeneration,
-  getActiveGenerationsCount,
-  getMaxConcurrentGenerations
 } from '@/utils/handleGeneration/imageQueuePersist'
 import { useUserSettingStore } from '@/hooks/stores/user-setting';
 import { useSettingValue } from '@/hooks/stores/user-setting';
@@ -83,9 +79,10 @@ import { Toaster, toast } from 'sonner';
 interface CanvasProps {
   className?: string;
   containerHeight?: string | number;
+  canvasId?: string;
 }
 
-export default function MinimalInfiniteCanvas({ className = "", containerHeight = "100vh" }: CanvasProps) {
+export default function MinimalInfiniteCanvas({ className = "", containerHeight = "100vh", canvasId = "canvas-1" }: CanvasProps) {
 
   const isMobile = useIsMobile();
   /* ----------------------- user data ralated ----------------------- */
@@ -96,8 +93,7 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
   }
 
 
-  /* ----------------------- image app & refs ----------------------- */
-  const aiGenerationAppRef = useRef<AiAppRef>(null);
+
 
   const [isPureMode, setIsPureMode] = useState(false);
 
@@ -369,6 +365,8 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
   /* ----------------------- storage ---------------------------- */
   // Save current state to storage
   const saveToStorage = useCallback(async () => {
+    if (typeof window === 'undefined') return; // Skip on server
+    
     try {
       // setIsSaving(true);
 
@@ -382,7 +380,7 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
         lastModified: Date.now(),
         viewport: viewport,
       };
-      canvasStorage.saveCanvasState(canvasState);
+      canvasStorage.saveCanvasState(canvasState, canvasId);
 
       // Save actual image data to IndexedDB
       for (const image of images) {
@@ -431,8 +429,14 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
 
   // Load state from storage
   const loadFromStorage = useCallback(async () => {
+    if (typeof window === 'undefined') {
+      // On server, just set loaded state without actually loading
+      setIsStorageLoaded(true);
+      return;
+    }
+    
     try {
-      const canvasState = canvasStorage.getCanvasState();
+      const canvasState = canvasStorage.getCanvasState(canvasId);
       if (!canvasState) {
         setIsStorageLoaded(true);
         return;
@@ -544,9 +548,18 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
     }
   }, []);
 
-  // Load from storage on mount
+  // Load from storage on mount with error handling
   useEffect(() => {
-    loadFromStorage();
+    const loadStorage = async () => {
+      try {
+        await loadFromStorage();
+      } catch (error) {
+        console.error('Failed to load from storage:', error);
+        // Set storage as loaded even if it fails to prevent infinite loading
+        setIsStorageLoaded(true);
+      }
+    };
+    loadStorage();
   }, [loadFromStorage]);
 
   // Auto-save to storage when images change (with debounce)
@@ -566,31 +579,70 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
     saveToStorage,
   ]);
 
-  // Load default images only if no saved state
+  // Load default images only if no saved state - prevent recursive calls
   useEffect(() => {
+    if (typeof window === 'undefined') return; // Skip on server
     if (!isStorageLoaded) return;
-    if (images.length > 0 && videos.length > 0) return; // Already have images from storage
+    if (images.length > 0 || videos.length > 0) return; // Already have images from storage
     if (hasLoadedDefaultCanvas) return; // the default canvas has been loaded, so no need to load again
+
+    // Use a flag to prevent multiple executions
+    let isLoading = false;
+
     const loadDefaultCanvas = async () => {
+      if (isLoading) return;
+      isLoading = true;
+
       try {
-        const canva_state_json = await fetch('https://assets.aiomnigen.com/aiomnigen/assets/canvas-default.json').then(res => res.json())
-        await canvasStorage.importCanvasData(canva_state_json)
+        console.log('Loading default canvas...');
+
+        // Skip network requests and use empty canvas for faster loading
+        console.log('Using empty canvas for faster loading');
+        const emptyCanvas = {
+          state: {
+            elements: [],
+            backgroundColor: "#ffffff",
+            lastModified: Date.now(),
+            viewport: { x: 0, y: 0, scale: 1 }
+          },
+          images: [],
+          videos: []
+        };
+
+        await canvasStorage.importCanvasData(emptyCanvas, canvasId);
+
         // mark that the default canvas has been loaded (persistent)
         useUserSettingStore.getState().setSetting('canvas_default_loaded', true, {
           persistent: true,
           category: 'canvas',
           description: 'Default canvas imported once'
         });
-        loadFromStorage();
+
+        console.log('Default canvas loaded successfully');
       } catch (err) {
-        console.error('Failed to load default canvas:', err)
+        console.error('Failed to load default canvas:', err);
+        console.error('Error details:', (err as Error).message);
       }
+
+      isLoading = false;
     }
 
     loadDefaultCanvas()
-    // loadDefaultVideos();
-    // loadDefaultImages();
-  }, [isStorageLoaded, hasLoadedDefaultCanvas]);
+  }, [isStorageLoaded, hasLoadedDefaultCanvas, images.length, videos.length, canvasId]);
+
+  // Reload canvas data when canvasId changes
+  useEffect(() => {
+    if (isStorageLoaded && canvasId) {
+      const reloadStorage = async () => {
+        try {
+          await loadFromStorage();
+        } catch (error) {
+          console.error('Failed to reload storage for canvas:', canvasId, error);
+        }
+      };
+      reloadStorage();
+    }
+  }, [canvasId, isStorageLoaded, loadFromStorage]);
 
 
   /* ----------------------- helpers ---------------------------- */
@@ -700,7 +752,7 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
       }
       
       // Import the data
-      await canvasStorage.importCanvasData(importData);
+      await canvasStorage.importCanvasData(importData, canvasId);
       loadFromStorage();
       toast.success('Import successful! Canvas data has been restored');
       
@@ -755,92 +807,7 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
     setSelectedIds(newIds);
   };
 
-  // Track which image IDs are assigned to which form fields
-  const [assignedImageIds, setAssignedImageIds] = useState<Map<string, string[]>>(new Map());
-  // Keep a ref to always read the latest assignedImageIds inside debounced callback
-  const assignedImageIdsRef = useRef<Map<string, string[]>>(new Map());
-  useEffect(() => {
-    assignedImageIdsRef.current = assignedImageIds;
-  }, [assignedImageIds]);
 
-  const debouncedSendToAiAppRef = useRef(
-    debounce((selectedImages: PlacedImage[]) => {
-      const modelConfig = aiGenerationAppRef?.current?.getSelectedModelConfig();
-
-      const imageSupports: Array<{ name: string; isSupport: number }> = [];
-      if (modelConfig?.supportAddFiles && modelConfig.supportAddFiles.length > 0) {
-        modelConfig.supportAddFiles
-          .filter((s: any) => s?.type === 'image')
-          .forEach((s: any) => imageSupports.push({ name: s.name, isSupport: Math.max(0, s.isSupport || 0) }));
-      }
-
-      // If we have declared supports, intelligently distribute images
-      if (imageSupports.length > 0) {
-        const selectedImageIds = selectedImages.map(img => img.id);
-        const selectedImageMap = new Map(selectedImages.map(img => [img.id, img.src]));
-        // Use latest assigned map from ref to avoid stale closure
-        const newAssignedImageIds = new Map(assignedImageIdsRef.current);
-
-        imageSupports.forEach(({ name, isSupport }) => {
-          const count = Math.max(0, isSupport);
-          if (count > 0) {
-            // Get currently assigned image IDs for this field
-            const currentAssignedIds = newAssignedImageIds.get(name) || [];
-
-            // Filter out IDs that are no longer selected
-            let stillSelectedIds = currentAssignedIds.filter(id => selectedImageIds.includes(id));
-            // Respect capacity shrink: keep only first N already-assigned
-            if (stillSelectedIds.length > count) {
-              stillSelectedIds = stillSelectedIds.slice(0, count);
-            }
-
-            // Calculate how many more images we can add
-            const remainingSlots = Math.max(0, count - stillSelectedIds.length);
-
-            // Find new image IDs that haven't been assigned to any field yet
-            const allAssignedIds = Array.from(newAssignedImageIds.values()).flat();
-            const unassignedIds = selectedImageIds.filter(id => !allAssignedIds.includes(id));
-
-            // Take as many unassigned images as we have slots for
-            const newIds = unassignedIds.slice(0, remainingSlots);
-
-            // Combine existing (still selected) + new images
-            const finalAssignedIds = [...stillSelectedIds, ...newIds];
-
-            // Update the assignment tracking
-            newAssignedImageIds.set(name, finalAssignedIds);
-
-            // Convert IDs to src URLs and set form value
-            const finalImages = finalAssignedIds.map(id => selectedImageMap.get(id)).filter(Boolean);
-            aiGenerationAppRef?.current?.setValue(name, finalImages);
-          }
-        });
-
-        // Update the state with new assignments
-        setAssignedImageIds(newAssignedImageIds);
-        return;
-      }
-
-      // If no image supports declared, do nothing
-    }, 500)
-  );
-  // Keep the original selection order to drive allocation order
-  const selectedIdsKey = useMemo(() => {
-    return selectedIds.join(',');
-  }, [selectedIds]);
-
-
-
-
-  useEffect(() => {
-    // Build selected images preserving the order of selectedIds
-    const orderedSelectedImages = selectedIds
-      .map((id) => images.find((img) => img.id === id))
-      .filter(Boolean) as PlacedImage[];
-    if (orderedSelectedImages.length > 0 && aiGenerationAppRef?.current) {
-      debouncedSendToAiAppRef.current(orderedSelectedImages);
-    }
-  }, [selectedIdsKey, aiGenerationAppRef]);
 
   const selectAllItems = useCallback(() => {
     setSelectedIds(images.map(img => img.id).concat(videos.map(vid => vid.id)));
@@ -890,221 +857,7 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
 
 
 
-  const handleOnGenerate = async (handleInput: any) => {
 
-    const { userInputData, setGenerationSrc } = handleInput;
-    const handleCallBack = async ({
-      generationResult,
-      type = 'image',
-    }: {
-      generationResult: any;
-      type: "image" | "video";
-    }) => {
-
-      const idsAdded: string[] = [];
-      const dataMeta = {
-        model_id: userInputData.model_id,
-        model: findLabelByModelId(userInputData.model_id),
-        prompt: userInputData.prompt_process || userInputData.prompt || "",
-        created_at: new Date().toISOString(),
-      }
-
-      if (type === "image") {
-
-        // 1) concurrent fetch all base64 data url (invalid/failed items return null)
-        const tasks = generationResult.map(async (img: any, originalIndex: number) => {
-          const imageUrl = img?.url;
-          if (!imageUrl) return null;
-
-          const base64Result = await toImageBase64(imageUrl);
-          if (!base64Result) return null;
-
-          const { base64, naturalWidth, naturalHeight, mime } = base64Result;
-          return { imageUrl, base64, naturalWidth, naturalHeight, mime, originalIndex };
-        });
-
-        const results = await Promise.all(tasks);
-
-        // === A. setGenerationSrc：展示用数据（优先用 blob 的 objectUrl；失败则用原始 URL） ===
-        const displayImages = results.map((r, i) => {
-          const safeUrl = r?.base64 ?? generationResult[i]?.url ?? "";
-          return {
-            generationUrl: safeUrl,
-            input: dataMeta,
-            type: "image" as const,
-          };
-        });
-
-        setGenerationSrc?.({ data: displayImages });
-
-        // 2) filter failed items, and calculate placement and generate elements in "success order"
-        const successful = results.filter(Boolean) as Array<{
-          imageUrl: string;
-          base64: string;
-          naturalWidth: number;
-          naturalHeight: number;
-          mime: string;
-          originalIndex: number;
-        }>;
-
-        if (successful.length === 0) return;
-
-        const elementsToAdd = successful.map((item, successIndex) => {
-          const { naturalWidth, naturalHeight, base64, imageUrl } = item;
-          // use successIndex as the grid/waterfall flow number, avoid empty spots in the middle
-          const { x, y, width, height } = computePlacement(
-            naturalWidth,
-            naturalHeight,
-            successIndex,
-            viewport,
-            canvasSize
-          );
-
-          const id =
-            typeof crypto !== "undefined" && "randomUUID" in crypto
-              ? crypto.randomUUID()
-              : `img-${Date.now()}-${Math.random()}`;
-
-          idsAdded.push(id);
-
-          return {
-            id,
-            src: base64,
-            x,
-            y,
-            width,
-            height,
-            rotation: 0,
-            isGenerated: true,
-            meta: dataMeta,
-          };
-        });
-
-        setImages?.((prev) => [...prev, ...elementsToAdd]);
-
-        setIsGenerating?.(false);
-      } else if (type === "video") {
-
-        // 1) concurrent fetch all video base64 data url (failed return null)
-        const tasks = generationResult.map(async (video: any, originalIndex: number) => {
-          const videoUrl = video?.url;
-          if (!videoUrl) return null;
-
-          const processResult = await toVideoBase64(videoUrl);
-          if (!processResult) return null;
-
-          const { base64, naturalWidth, naturalHeight, duration, mime } = processResult;
-          return { videoUrl, base64, naturalWidth, naturalHeight, duration, mime, originalIndex };
-        });
-
-        const results = await Promise.all(tasks);
-
-        // === A. setGenerationSrc：show data bottom
-        const blobDisplayVideos = results.map((r, i) => {
-          const safeUrl = r?.base64 ?? generationResult[i]?.url ?? "";
-          return {
-            generationUrl: safeUrl,
-            input: dataMeta,
-            type: "video" as const,
-          };
-        });
-
-        setGenerationSrc?.({ data: blobDisplayVideos, type: 'videos' });
-
-        // 2) filter failed items
-        const successful = results.filter(Boolean) as Array<{
-          videoUrl: string;
-          base64: string;
-          naturalWidth: number;
-          naturalHeight: number;
-          duration: number;
-          mime: string;
-          originalIndex: number;
-        }>;
-
-        if (successful.length === 0) return;
-
-        // 3) convert to PlacedVideo elements, calculate placement
-        const elementsToAdd = successful.map((item, successIndex) => {
-          const { naturalWidth, naturalHeight, base64, duration } = item;
-
-          const { x, y, width, height } = computePlacement(
-            naturalWidth,
-            naturalHeight,
-            successIndex,
-            viewport,
-            canvasSize
-          );
-
-          const id =
-            typeof crypto !== "undefined" && "randomUUID" in crypto
-              ? crypto.randomUUID()
-              : `vid-${Date.now()}-${Math.random()}`;
-
-          idsAdded.push(id);
-
-          return {
-            id,
-            src: base64,
-            x,
-            y,
-            width,
-            height,
-            rotation: 0,
-            isVideo: true,
-            duration: duration,
-            currentTime: 0,
-            isPlaying: false,
-            volume: 1,
-            muted: false,
-            isLooping: false,
-            isLoaded: true,
-            meta: dataMeta,
-          };
-        });
-
-        setVideos?.((prev) => [...prev, ...elementsToAdd]);
-
-        setIsGenerating?.(false);
-
-
-
-
-        // setVideos((prev) => [...prev, generationResult]);
-      }
-      // add to canvas
-      // console.log('handleCallBack', generationResult)
-    }
-
-    const finalHandleInput = {
-      ...handleInput,
-      handleCallBack,
-      setGenerationSrc: null,
-    }
-
-    // Show preview placeholder before generation starts
-    const isImageGeneration = finalHandleInput.userInputData?.type?.toLowerCase() === 'image' ||
-      !finalHandleInput.userInputData?.type; // Default to image if not specified
-    const generateCount = finalHandleInput.userInputData?.numImages || 1;
-
-    if (isImageGeneration) {
-      showPreviewPlaceholder(generateCount, "Generating...");
-    } else {
-      showPreviewPlaceholder(1, "Generating...");
-    }
-
-    // handleInput.setIsGenerating && handleInput.setIsGenerating(false)
-    await handleGeneration_switch(finalHandleInput)
-
-    // Hide preview placeholder after generation completes
-    hidePreviewPlaceholder();
-
-    setViewport({
-      x: 0,
-      y: 0,
-      scale: 1,
-    })
-  };
 
   const handleImageEditor = useCallback((id: string) => {
     const img = images.find(i => i.id === id);
@@ -1829,17 +1582,7 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
 
 
           <div className="absolute top-4 left-4 z-10 flex flex-col gap-2 select-none hidden md:block">
-            {/*logo */}
-            <div className=" bg-background/80 py-2 px-3 flex flex-row rounded-xl gap-2 items-center border">
-              <a
-                href="https://aiomnigen.com"
-                target="_blank"
-                className="block transition-opacity"
-              >
-                <img src="/logo.webp" alt="logo" className="h-16 w-auto" />
-              </a>
 
-            </div>
 
             <div className="flex flex-col items-start justify-center gap-2 mt-4">
               {/* <div className="flex items-center space-x-2">
@@ -1865,22 +1608,7 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
                 />
                 <Label htmlFor="preview-placeholder">Generation Area</Label>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleExportCanvasData}
-              >
-                Export Canvas
-              </Button>
-              <Button
-                type="button"
-                onClick={handleImportCanvasData}
-                variant="outline"
-                size="sm"
-              >
-                Import Canvas
-              </Button>
+
               <HelpPanel />
             </div>
 
@@ -1947,35 +1675,10 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
 
         </div>
       )
-      }      <GithubBadge />
-
-
-      {
-        isCanvasReady && (
-
-          <div className="flex flex-col gap-1 bottom-2 left-0 right-0 md:absolute md:bottom-4 md:left-1/2 md:ml-[-324px] z-20 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:p-0 md:pb-0 md:max-w-[648px]">
-            {(typeof generationStatus === 'string' &&
-              generationStatus.toLowerCase() !== "succeeded" &&
-              generationStatus.toLowerCase() !== "ok") && (
-                <p className='text-center text-sm text-red-400'>
-                  {(generationStatus)}
-                </p>
-              )}
-            {isMobile && (
-              <div className="flex flex-col gap-1">
-                <p className="text-xs text-muted-foreground text-center">{`Canvas works better on desktop`}</p>
-                <p className="text-xs text-muted-foreground text-center">{`Generation results are also displayed at the bottom.`}</p>
-              </div>
-            )}
-            <MemoizedAiCanvaApp
-              aiAppRef={aiGenerationAppRef}
-              // onGenerate={isMobile ? undefined : handleOnGenerate}
-              onGenerate={handleOnGenerate}
-            />
-
-          </div>
-        )
       }
+
+
+
       <div className="md:absolute md:top-1/2 md:left-4 md:-translate-y-1/2">
         <ActiveTaskInCanvas />
         {/* className="hidden md:block" */}

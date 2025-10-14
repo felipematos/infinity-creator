@@ -718,6 +718,9 @@ export const handleSelect = (
     e: Konva.KonvaEventObject<MouseEvent>,
     setSelectedIds: React.Dispatch<React.SetStateAction<string[]>>
 ) => {
+    // Skip on server
+    if (typeof window === 'undefined') return;
+    
     if (e.evt.shiftKey || e.evt.metaKey || e.evt.ctrlKey) {
         setSelectedIds((prev) =>
             prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],

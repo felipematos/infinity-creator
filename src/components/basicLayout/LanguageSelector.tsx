@@ -25,6 +25,7 @@ interface LanguageSelectorProps {
     }>;
     selectedLanguage?: string;
     currentPath?: string;
+    currentLocale?: string;
 }
 
 // Define default languages and selected language
@@ -35,15 +36,15 @@ const defaultLanguages = [
 ];
 
 const LanguageSelector: React.FC<LanguageSelectorProps> = ({
-
+    currentLocale: propLocale
 }) => {
     const { i18n } = useTranslation();
-    const currentLocale = i18n.language;
+    const currentLocale = propLocale || i18n.language || 'en';
     const router = useRouter();
     const currentPathname = usePathname();
 
     const asPath = currentLocale === i18nConfig.defaultLocale ?
-        currentPathname : currentPathname.replace(`/${currentLocale}`, ``);
+        currentPathname : currentPathname.replace(`/${currentLocale}`, ``) || '/';
     const languages = i18nConfig.locales.map(lang => ({
         lang,
         language: languageNames[lang as keyof typeof languageNames] || lang// here you may want to convert the language code to the full language name
@@ -59,11 +60,10 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         document.cookie = `NEXT_LOCALE=${newLocale};expires=${date.toUTCString()};path=/`;
 
         // redirect to the new locale path
-        if (
-            currentLocale === i18nConfig.defaultLocale &&
-            !i18nConfig.prefixDefault
-        ) {
-            router.push('/' + newLocale + currentPathname);
+        if (newLocale === i18nConfig.defaultLocale && !i18nConfig.prefixDefault) {
+            router.push(asPath);
+        } else if (currentLocale === i18nConfig.defaultLocale && !i18nConfig.prefixDefault) {
+            router.push('/' + newLocale + asPath);
         } else {
             router.push(
                 currentPathname.replace(`/${currentLocale}`, `/${newLocale}`)
@@ -86,17 +86,9 @@ const LanguageSelector: React.FC<LanguageSelectorProps> = ({
             </SelectTrigger>
             <SelectContent >
                 {languages.map(({ lang, language }) => (
-
-                    <a key={lang} href={`/${lang}${asPath}`} 
-                        className="block w-full px-4 py-2 text-sm hover:bg-accent/40" >
+                    <SelectItem key={lang} value={lang}>
                         {language}
-
-                    </a>
-                    // <span key={lang} onClick={()=>handleChange(lang)}
-                    //     className="block px-4 py-2 text-sm hover:bg-accent" >
-                    //     {language}
-                    // </span>
-                    // <SelectItem value={lang}>{lang}</SelectItem>
+                    </SelectItem>
                 ))}
             </SelectContent>
         </Select>
