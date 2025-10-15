@@ -255,7 +255,7 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
       {/* Sidebar */}
       <div
         className={cn(
-          "fixed left-0 top-0 h-full bg-gray-900 border-r border-gray-700 shadow-lg transition-all duration-300 z-40 overflow-hidden",
+          "fixed left-0 top-0 h-full bg-card/50 backdrop-blur-xl border-r border-border/30 shadow-lg transition-all duration-300 z-40 overflow-hidden",
           isOpen ? "w-64" : "w-0"
         )}
       >
@@ -264,8 +264,8 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
           !isOpen && "-translate-x-full"
         )}>
           {/* Header */}
-          <div className="p-4 border-b border-gray-700">
-            <h2 className="text-lg font-semibold mb-4 text-gray-100">{t('components:canvas-sidebar.title')}</h2>
+          <div className="p-4 border-b border-border/30">
+            <h2 className="text-lg font-semibold mb-4 text-foreground">{t('components:canvas-sidebar.title')}</h2>
 
             {/* New Canvas Button */}
             <Dialog>
@@ -306,15 +306,15 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
                 <Card
                   key={canvas.id}
                   className={cn(
-                    "cursor-pointer transition-colors hover:bg-gray-800/50",
-                    currentCanvasId === canvas.id && "bg-gray-800 border-primary"
+                    "cursor-pointer transition-colors hover:bg-accent/50 backdrop-blur-sm",
+                    currentCanvasId === canvas.id && "bg-accent border-primary"
                   )}
                   onClick={() => onCanvasSelect(canvas.id)}
                 >
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 flex-1">
-                        <FileText className="h-4 w-4 text-gray-400" />
+                        <FileText className="h-4 w-4 text-muted-foreground" />
                         {editingCanvasId === canvas.id ? (
                           <Input
                             value={editingName}
@@ -325,11 +325,11 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
                             }}
                             onBlur={saveEdit}
                             onClick={(e) => e.stopPropagation()}
-                            className="h-6 text-sm bg-gray-800 text-gray-100 border-gray-600"
+                            className="h-6 text-sm bg-background/50 text-foreground border-border"
                             autoFocus
                           />
                         ) : (
-                          <span className="text-sm font-medium truncate text-gray-100">
+                          <span className="text-sm font-medium truncate text-foreground">
                             {canvas.name}
                           </span>
                         )}
@@ -368,8 +368,8 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
                         )}
                       </div>
                     </div>
-                    
-                    <div className="text-xs text-gray-400 mt-1">
+
+                    <div className="text-xs text-muted-foreground mt-1">
                       {new Date(canvas.updatedAt).toLocaleDateString()}
                     </div>
                   </CardContent>

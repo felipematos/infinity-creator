@@ -54,6 +54,16 @@ export interface SupportFileSetting {
     }
 }
 
+// Pricing information for models
+export interface PricingInfo {
+    unit: 'megapixel' | 'image' | 'second' | 'video';
+    amount: number; // Cost per unit in USD
+    description?: string; // Additional pricing details
+    resolutionTiers?: { // For models with different pricing per resolution
+        [resolution: string]: number;
+    };
+}
+
 // Extended model settings type
 export type ModelSeriesSetting = {
     id: string;
@@ -70,6 +80,7 @@ export type ModelSeriesSetting = {
     provider?: string[];
     promptIgnore?: boolean;
     useCredits?: number;
+    pricing?: PricingInfo; // Pricing information from provider
     options?: {
         [key: string]: any,
     }
@@ -85,7 +96,7 @@ export type ModelSeriesSetting = {
      * Deprecated: use supportAddFiles instead
      */
     isSupportEndImageRef?: number; // DEPRECATED: use supportAddFiles
-    // apiInput: 
+    // apiInput:
     apiInput?: ApiInputSchema;
     // hfApiInput?: ApiInputSchema
     // adpter model : such as lora
@@ -154,6 +165,7 @@ const flux_series_image_model: ModelSeriesSetting[] = [
         type: 'image',
         provider: ['fal'],
         useCredits: 0.03,
+        pricing: { unit: 'megapixel', amount: 0.003, description: '333 megapixels per $1' },
         customParameters: [
             {
                 name: "num_outputs",
@@ -191,6 +203,7 @@ const flux_series_image_model: ModelSeriesSetting[] = [
         type: 'image',
         provider: ['fal'],
         useCredits: 0.3,
+        pricing: { unit: 'megapixel', amount: 0.025, description: '40 megapixels per $1' },
         customParameters: [
             {
                 name: "num_outputs",
@@ -234,6 +247,7 @@ const flux_series_image_model: ModelSeriesSetting[] = [
         type: 'image',
         provider: ['fal'],
         useCredits: 0.3,
+        pricing: { unit: 'megapixel', amount: 0.025, description: 'Same as FLUX dev' },
         customParameters: [
             {
                 name: "num_outputs",
@@ -387,6 +401,7 @@ const flux_series_image_model: ModelSeriesSetting[] = [
         type: 'image',
         provider: ['fal'],
         useCredits: 0.4,
+        pricing: { unit: 'megapixel', amount: 0.055, description: 'Professional quality' },
         customParameters: [
             {
                 name: "num_outputs",
@@ -427,6 +442,7 @@ const flux_series_image_model: ModelSeriesSetting[] = [
         type: 'image',
         provider: ['fal'],
         useCredits: 0.8,
+        pricing: { unit: 'image', amount: 0.06, description: 'High resolution up to 2K' },
         customParameters: [
             {
                 name: "num_outputs",
@@ -608,6 +624,223 @@ const flux_series_image_model: ModelSeriesSetting[] = [
 
 
 ]
+
+const recraft_series_image_model: ModelSeriesSetting[] = [
+    {
+        id: "recraft-v3",
+        label: "Recraft V3",
+        description: "State-of-the-art text-to-image model with long text generation and vector art capabilities",
+        supportedAspectRatios: ["1:1", "3:4", "4:3", "2:3", "3:2", "16:9", "9:16"],
+        tag: ["Text to Image"],
+        badge: ["Text Generation", "Vector Art"],
+        type: 'image',
+        provider: ['fal'],
+        useCredits: 0.04,
+        pricing: { unit: 'image', amount: 0.04, description: '$0.08 for vector style' },
+        customParameters: [
+            {
+                name: "num_outputs",
+                label: "Number",
+                type: 'select',
+                defaultValue: '1',
+                description: "Number of images to generate.",
+                options: [
+                    { value: '1', label: '1' },
+                    { value: '2', label: '2' },
+                    { value: '3', label: '3' },
+                    { value: '4', label: '4' },
+                ]
+            },
+        ],
+        apiInput: {
+            provider: 'fal',
+            endpoint: 'fal-ai/recraft/v3/text-to-image',
+            rules: [
+                { to: 'prompt', from: ['prompt_process', 'prompt'], transform: [{ op: 'coalesce' }] },
+                { to: 'image_size.width', from: 'width', transform: [{ op: 'toNumber' }] },
+                { to: 'image_size.height', from: 'height', transform: [{ op: 'toNumber' }] },
+                { to: 'num_images', from: 'num_outputs', transform: [{ op: 'toNumber' }] }
+            ]
+        }
+    },
+]
+
+const ideogram_series_image_model: ModelSeriesSetting[] = [
+    {
+        id: "ideogram-v3-turbo",
+        label: "Ideogram V3 Turbo",
+        description: "Fast text-to-image generation with excellent text rendering",
+        supportedAspectRatios: ["1:1", "3:4", "4:3", "2:3", "3:2", "16:9", "9:16"],
+        tag: ["Text to Image"],
+        badge: ["Fast", "Text Rendering"],
+        type: 'image',
+        provider: ['fal'],
+        useCredits: 0.03,
+        pricing: { unit: 'image', amount: 0.03, description: 'Turbo mode' },
+        customParameters: [
+            {
+                name: "num_outputs",
+                label: "Number",
+                type: 'select',
+                defaultValue: '1',
+                description: "Number of images to generate.",
+                options: [
+                    { value: '1', label: '1' },
+                    { value: '2', label: '2' },
+                    { value: '3', label: '3' },
+                    { value: '4', label: '4' },
+                ]
+            },
+        ],
+        apiInput: {
+            provider: 'fal',
+            endpoint: 'fal-ai/ideogram/v3',
+            rules: [
+                { to: 'prompt', from: ['prompt_process', 'prompt'], transform: [{ op: 'coalesce' }] },
+                { to: 'image_size.width', from: 'width', transform: [{ op: 'toNumber' }] },
+                { to: 'image_size.height', from: 'height', transform: [{ op: 'toNumber' }] },
+                { to: 'num_images', from: 'num_outputs', transform: [{ op: 'toNumber' }] },
+                { to: 'mode', const: 'turbo' }
+            ]
+        }
+    },
+    {
+        id: "ideogram-v3-balanced",
+        label: "Ideogram V3 Balanced",
+        description: "Balanced quality and speed for text-to-image generation",
+        supportedAspectRatios: ["1:1", "3:4", "4:3", "2:3", "3:2", "16:9", "9:16"],
+        tag: ["Text to Image"],
+        badge: ["Balanced", "Text Rendering"],
+        type: 'image',
+        provider: ['fal'],
+        useCredits: 0.06,
+        pricing: { unit: 'image', amount: 0.06, description: 'Balanced mode' },
+        customParameters: [
+            {
+                name: "num_outputs",
+                label: "Number",
+                type: 'select',
+                defaultValue: '1',
+                description: "Number of images to generate.",
+                options: [
+                    { value: '1', label: '1' },
+                    { value: '2', label: '2' },
+                    { value: '3', label: '3' },
+                    { value: '4', label: '4' },
+                ]
+            },
+        ],
+        apiInput: {
+            provider: 'fal',
+            endpoint: 'fal-ai/ideogram/v3',
+            rules: [
+                { to: 'prompt', from: ['prompt_process', 'prompt'], transform: [{ op: 'coalesce' }] },
+                { to: 'image_size.width', from: 'width', transform: [{ op: 'toNumber' }] },
+                { to: 'image_size.height', from: 'height', transform: [{ op: 'toNumber' }] },
+                { to: 'num_images', from: 'num_outputs', transform: [{ op: 'toNumber' }] },
+                { to: 'mode', const: 'balanced' }
+            ]
+        }
+    },
+    {
+        id: "ideogram-v3-quality",
+        label: "Ideogram V3 Quality",
+        description: "Highest quality text-to-image generation with perfect text rendering",
+        supportedAspectRatios: ["1:1", "3:4", "4:3", "2:3", "3:2", "16:9", "9:16"],
+        tag: ["Text to Image"],
+        badge: ["High Quality", "Text Rendering"],
+        type: 'image',
+        provider: ['fal'],
+        useCredits: 0.09,
+        pricing: { unit: 'image', amount: 0.09, description: 'Quality mode' },
+        customParameters: [
+            {
+                name: "num_outputs",
+                label: "Number",
+                type: 'select',
+                defaultValue: '1',
+                description: "Number of images to generate.",
+                options: [
+                    { value: '1', label: '1' },
+                    { value: '2', label: '2' },
+                    { value: '3', label: '3' },
+                    { value: '4', label: '4' },
+                ]
+            },
+        ],
+        apiInput: {
+            provider: 'fal',
+            endpoint: 'fal-ai/ideogram/v3',
+            rules: [
+                { to: 'prompt', from: ['prompt_process', 'prompt'], transform: [{ op: 'coalesce' }] },
+                { to: 'image_size.width', from: 'width', transform: [{ op: 'toNumber' }] },
+                { to: 'image_size.height', from: 'height', transform: [{ op: 'toNumber' }] },
+                { to: 'num_images', from: 'num_outputs', transform: [{ op: 'toNumber' }] },
+                { to: 'mode', const: 'quality' }
+            ]
+        }
+    },
+]
+
+const omnigen_series_image_model: ModelSeriesSetting[] = [
+    {
+        id: "omnigen-v1",
+        label: "OmniGen V1",
+        description: "Unified image generation from multi-modal prompts",
+        supportedAspectRatios: ["1:1", "3:4", "4:3", "2:3", "3:2", "16:9", "9:16"],
+        tag: ["Text to Image", "Image to Image"],
+        badge: ["Multi-modal"],
+        type: 'image',
+        provider: ['fal'],
+        useCredits: 0.1,
+        pricing: { unit: 'megapixel', amount: 0.1, description: 'Multi-modal generation' },
+        supportAddFiles: [
+            {
+                name: "control_images",
+                label: "Reference Image",
+                type: "image",
+                isRequired: false,
+                isSupport: 1,
+            },
+        ],
+        apiInput: {
+            provider: 'fal',
+            endpoint: 'fal-ai/omnigen-v1',
+            rules: [
+                ...base_image_rules,
+            ]
+        }
+    },
+    {
+        id: "omnigen-v2",
+        label: "OmniGen V2",
+        description: "Enhanced unified image generation with improved quality",
+        supportedAspectRatios: ["1:1", "3:4", "4:3", "2:3", "3:2", "16:9", "9:16"],
+        tag: ["Text to Image", "Image to Image"],
+        badge: ["Multi-modal", "Enhanced"],
+        type: 'image',
+        provider: ['fal'],
+        useCredits: 0.15,
+        pricing: { unit: 'megapixel', amount: 0.15, description: 'Enhanced multi-modal' },
+        supportAddFiles: [
+            {
+                name: "control_images",
+                label: "Reference Image",
+                type: "image",
+                isRequired: false,
+                isSupport: 1,
+            },
+        ],
+        apiInput: {
+            provider: 'fal',
+            endpoint: 'fal-ai/omnigen-v2',
+            rules: [
+                ...base_image_rules,
+            ]
+        }
+    },
+]
+
 const openai_series_image_model: ModelSeriesSetting[] = [
     {
         id: "gpt-image-1",
@@ -1523,6 +1756,7 @@ const kuaishou_kling_series_video_model: ModelSeriesSetting[] = [
         type: 'video',
         provider: ['fal'],
         useCredits: 2.5,
+        pricing: { unit: 'second', amount: 0.095, description: '11 seconds per $1' },
         customParameters: [
             {
                 name: "duration",
@@ -1705,6 +1939,15 @@ const google_veo_series_video_model: ModelSeriesSetting[] = [
         type: 'video',
         provider: ['fal'],
         useCredits: 35,
+        pricing: {
+            unit: 'second',
+            amount: 0.125,
+            description: '50% price drop, $0.10-$0.15 per second',
+            resolutionTiers: {
+                '720p': 0.10,
+                '1080p': 0.15
+            }
+        },
         supportedAspectRatios: ['16:9', '9:16', '1:1'],
         customParameters: [
             {
@@ -1759,6 +2002,15 @@ const google_veo_series_video_model: ModelSeriesSetting[] = [
         type: 'video',
         provider: ['fal'],
         useCredits: 35,
+        pricing: {
+            unit: 'second',
+            amount: 0.125,
+            description: '50% price drop, $0.10-$0.15 per second',
+            resolutionTiers: {
+                '720p': 0.10,
+                '1080p': 0.15
+            }
+        },
         supportAddFiles: [
             {
                 name: "control_images",
@@ -2089,6 +2341,225 @@ const bytedance_seeddance_series_video_model: ModelSeriesSetting[] = [
     },
 ]
 
+const openai_sora_series_video_model: ModelSeriesSetting[] = [
+    {
+        id: "sora-2-text2video",
+        label: "Sora 2",
+        description: "OpenAI's state-of-the-art video generation with audio",
+        tag: ["Text to Video"],
+        badge: ["High Quality", "With audio", "Cinematic"],
+        type: 'video',
+        provider: ['fal'],
+        useCredits: 30,
+        supportedAspectRatios: ['16:9', '9:16', '1:1'],
+        pricing: {
+            unit: 'second',
+            amount: 0.50,
+            description: '720p: $0.30/s, 1080p: $0.50/s',
+            resolutionTiers: {
+                '720p': 0.30,
+                '1080p': 0.50
+            }
+        },
+        customParameters: [
+            {
+                name: "resolution",
+                label: "Resolution",
+                type: 'select',
+                defaultValue: '720p',
+                description: "Choose the resolution of the video.",
+                options: [
+                    { value: '720p', label: '720p ($0.30/s)' },
+                    { value: '1080p', label: '1080p ($0.50/s)' },
+                ]
+            },
+        ],
+        apiInput: {
+            provider: 'fal',
+            endpoint: 'fal-ai/sora-2/text-to-video',
+            rules: [
+                ...base_video_rules.filter(rule => rule.to !== 'enable_safety_checker'),
+                {
+                    to: 'resolution', from: 'resolution',
+                    transform: [{ op: 'default', value: '720p' }]
+                },
+            ]
+        }
+    },
+    {
+        id: "sora-2-pro-text2video",
+        label: "Sora 2 Pro",
+        description: "OpenAI's professional video generation with enhanced quality",
+        tag: ["Text to Video"],
+        badge: ["Professional", "With audio", "Cinematic"],
+        type: 'video',
+        provider: ['fal'],
+        useCredits: 50,
+        supportedAspectRatios: ['16:9', '9:16', '1:1'],
+        pricing: {
+            unit: 'second',
+            amount: 0.50,
+            description: '720p: $0.30/s, 1080p: $0.50/s',
+            resolutionTiers: {
+                '720p': 0.30,
+                '1080p': 0.50
+            }
+        },
+        customParameters: [
+            {
+                name: "resolution",
+                label: "Resolution",
+                type: 'select',
+                defaultValue: '1080p',
+                description: "Choose the resolution of the video.",
+                options: [
+                    { value: '720p', label: '720p ($0.30/s)' },
+                    { value: '1080p', label: '1080p ($0.50/s)' },
+                ]
+            },
+        ],
+        apiInput: {
+            provider: 'fal',
+            endpoint: 'fal-ai/sora-2/text-to-video/pro',
+            rules: [
+                ...base_video_rules.filter(rule => rule.to !== 'enable_safety_checker'),
+                {
+                    to: 'resolution', from: 'resolution',
+                    transform: [{ op: 'default', value: '1080p' }]
+                },
+            ]
+        }
+    },
+    {
+        id: "sora-2-image2video",
+        label: "Sora 2",
+        description: "OpenAI's image-to-video generation with audio",
+        tag: ["Image to Video"],
+        badge: ["High Quality", "With audio", "Cinematic"],
+        type: 'video',
+        provider: ['fal'],
+        useCredits: 30,
+        supportedAspectRatios: ['auto', '16:9', '9:16', '1:1'],
+        pricing: {
+            unit: 'second',
+            amount: 0.50,
+            description: '720p: $0.30/s, 1080p: $0.50/s',
+            resolutionTiers: {
+                '720p': 0.30,
+                '1080p': 0.50
+            }
+        },
+        supportAddFiles: [
+            {
+                name: "control_images",
+                label: "Start Image",
+                type: "image",
+                isRequired: true,
+                isSupport: 1,
+            },
+        ],
+        customParameters: [
+            {
+                name: "resolution",
+                label: "Resolution",
+                type: 'select',
+                defaultValue: '720p',
+                description: "Choose the resolution of the video.",
+                options: [
+                    { value: '720p', label: '720p ($0.30/s)' },
+                    { value: '1080p', label: '1080p ($0.50/s)' },
+                ]
+            },
+        ],
+        apiInput: {
+            provider: 'fal',
+            endpoint: 'fal-ai/sora-2/image-to-video',
+            rules: [
+                ...base_video_rules.filter(rule => rule.to !== 'enable_safety_checker'),
+                {
+                    to: 'resolution', from: 'resolution',
+                    transform: [{ op: 'default', value: '720p' }]
+                },
+            ]
+        }
+    },
+    {
+        id: "sora-2-pro-image2video",
+        label: "Sora 2 Pro",
+        description: "OpenAI's professional image-to-video with enhanced quality",
+        tag: ["Image to Video"],
+        badge: ["Professional", "With audio", "Cinematic"],
+        type: 'video',
+        provider: ['fal'],
+        useCredits: 50,
+        supportedAspectRatios: ['auto', '16:9', '9:16', '1:1'],
+        pricing: {
+            unit: 'second',
+            amount: 0.50,
+            description: '720p: $0.30/s, 1080p: $0.50/s',
+            resolutionTiers: {
+                '720p': 0.30,
+                '1080p': 0.50
+            }
+        },
+        supportAddFiles: [
+            {
+                name: "control_images",
+                label: "Start Image",
+                type: "image",
+                isRequired: true,
+                isSupport: 1,
+            },
+        ],
+        customParameters: [
+            {
+                name: "resolution",
+                label: "Resolution",
+                type: 'select',
+                defaultValue: '1080p',
+                description: "Choose the resolution of the video.",
+                options: [
+                    { value: '720p', label: '720p ($0.30/s)' },
+                    { value: '1080p', label: '1080p ($0.50/s)' },
+                ]
+            },
+        ],
+        apiInput: {
+            provider: 'fal',
+            endpoint: 'fal-ai/sora-2/image-to-video/pro',
+            rules: [
+                ...base_video_rules.filter(rule => rule.to !== 'enable_safety_checker'),
+                {
+                    to: 'resolution', from: 'resolution',
+                    transform: [{ op: 'default', value: '1080p' }]
+                },
+            ]
+        }
+    },
+]
+
+const tencent_hunyuan_series_video_model: ModelSeriesSetting[] = [
+    {
+        id: "hunyuan-video-text2video",
+        label: "Hunyuan Video",
+        description: "Tencent's open-source high-quality video generation",
+        tag: ["Text to Video"],
+        badge: ["Open Source", "High Quality"],
+        type: 'video',
+        provider: ['fal'],
+        useCredits: 0.4,
+        supportedAspectRatios: ['16:9', '9:16', '1:1'],
+        pricing: { unit: 'video', amount: 0.40, description: '3 videos per $1' },
+        apiInput: {
+            provider: 'fal',
+            endpoint: 'fal-ai/hunyuan-video',
+            rules: [
+                ...base_video_rules.filter(rule => rule.to !== 'enable_safety_checker'),
+            ]
+        }
+    },
+]
+
 const avatar_series_video_model: ModelSeriesSetting[] = [
     {
         id: "creatify-lipsync",
@@ -2320,6 +2791,7 @@ const other_series_video_model: ModelSeriesSetting[] = [
         ],
         type: 'video',
         provider: ['fal'],
+        pricing: { unit: 'second', amount: 0.02, description: '50 seconds per $1' },
         customParameters: [
             {
                 name: "resolution",
@@ -2353,6 +2825,9 @@ const other_series_video_model: ModelSeriesSetting[] = [
 ]
 export const all_image_model: ModelSeriesSetting[] = [
     ...flux_series_image_model,
+    ...recraft_series_image_model,
+    ...ideogram_series_image_model,
+    ...omnigen_series_image_model,
     // ...openai_series_image_model,
     ...google_series_image_model,
     ...qwen_series_image_model,
@@ -2360,6 +2835,8 @@ export const all_image_model: ModelSeriesSetting[] = [
     ...other_series_image_model,
 ]
 export const all_video_model: ModelSeriesSetting[] = [
+    ...openai_sora_series_video_model,
+    ...tencent_hunyuan_series_video_model,
     ...alibaba_wan_series_video_model,
     ...bytedance_seeddance_series_video_model,
     ...kuaishou_kling_series_video_model,
@@ -2405,12 +2882,17 @@ const hot_series_model: ModelSeriesSetting[] = hot_model_id
 export const common_model_serise_setting: Record<string, ModelSeriesSetting[]> = {
     "hot": hot_series_model,
     "flux.1": flux_series_image_model,
+    "recraft": recraft_series_image_model,
+    "ideogram": ideogram_series_image_model,
+    "omnigen": omnigen_series_image_model,
     // "openai": openai_series_image_model,
     "google": google_series_image_model,
     "qwen": qwen_series_image_model,
     "character": character_series_image_model,
     "image tool": image_utils_series_model,
     "other": other_series_image_model,
+    "sora": openai_sora_series_video_model,
+    "hunyuan": tencent_hunyuan_series_video_model,
     "image to video": image_to_video_model,
     "text to video": text_to_video_model,
     "avatar video": avatar_series_video_model,

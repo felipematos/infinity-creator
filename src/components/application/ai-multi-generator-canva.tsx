@@ -153,6 +153,7 @@ const AiMultiGeneratorApp = forwardRef<AiAppRef, AppProps>(({
     const [showStylePresetDialog, setShowStylePresetDialog] = useState(false);
     const [showAdapterModelSettingsDialog, setShowAdapterModelSettingsDialog] = useState(false);
     const [showSettingDialog, setShowSettingDialog] = useState(false);
+    const [expandedModelId, setExpandedModelId] = useState<string | undefined>(undefined);
 
     /* ----------------------- prompt related  ----------------------- */
 
@@ -519,6 +520,12 @@ const AiMultiGeneratorApp = forwardRef<AiAppRef, AppProps>(({
         form.setValue('model_id', modelSetting.id);
         form.clearErrors();
     }
+
+    const handleOpenModelDetails = useCallback((modelId: string) => {
+        setExpandedModelId(modelId);
+        setShowModelSettingsDialog(false); // Close model selector
+        setShowSettingDialog(true); // Open main settings
+    }, []);
     const handleAdapterModelSettings = (adapterModelSetting: any) => {
         // console.log('adapterModelSetting', adapterModelSetting)
         setSelectedAdapterModel(adapterModelSetting?.id)
@@ -757,7 +764,16 @@ const AiMultiGeneratorApp = forwardRef<AiAppRef, AppProps>(({
 
     const handleUserGenerationReady = async (userInputData: any, onGenerate?: (handleInput: any) => Promise<void> | void) => {
         // toast('begin generate')
-        if (!tempFalApiKey) {
+        // Debug: Check what value we actually have
+        console.log('tempFalApiKey value:', tempFalApiKey, 'type:', typeof tempFalApiKey, 'truthy:', !!tempFalApiKey);
+
+        // Also check the store directly
+        const directApiKey = useUserSettingStore.getState().getSetting('falApiKey');
+        console.log('Direct store API key:', directApiKey, 'type:', typeof directApiKey);
+
+        const apiKeyToUse = tempFalApiKey || directApiKey;
+
+        if (!apiKeyToUse || (typeof apiKeyToUse === 'string' && apiKeyToUse.trim() === '')) {
             toast('Please set your custom API key in the settings', { duration: 3500, icon: '😅' });
             setShowSettingDialog(true);
             return;
@@ -806,7 +822,7 @@ const AiMultiGeneratorApp = forwardRef<AiAppRef, AppProps>(({
 
                 options: {
                     isClient: true,
-                    customApiKey: tempFalApiKey,
+                    customApiKey: apiKeyToUse,
 
                 },
             };
@@ -873,9 +889,6 @@ const AiMultiGeneratorApp = forwardRef<AiAppRef, AppProps>(({
 
             <Form {...form} >
                 <form className="flex flex-col gap-2" onSubmit={submitWithValidation}>
-                    <p className='text-sm text-muted-foreground'>
-                        {tabLocaleObject?.apiSettings?.useCustomApiKey || appLocale.apiSettings.useCustomApiKey} {tempFalApiKey ? `****${tempFalApiKey.slice(-5)}` : (tabLocaleObject?.apiSettings?.none || appLocale.apiSettings.none)}
-                    </p>
                     <div className='flex flex-wrap justify-between gap-2'>
                         {!hideFormFields?.model_id && (
                             <FormField
@@ -892,6 +905,7 @@ const AiMultiGeneratorApp = forwardRef<AiAppRef, AppProps>(({
                                                 open={showModelSettingsDialog}
                                                 onOpenChange={setShowModelSettingsDialog}
                                                 triggerText={tabLocaleObject?.buttons?.model || "Model"}
+                                                onOpenModelDetails={handleOpenModelDetails}
                                             />
                                         </FormControl>
                                         <FormMessage />
@@ -908,6 +922,7 @@ const AiMultiGeneratorApp = forwardRef<AiAppRef, AppProps>(({
                                     open={showSettingDialog}
                                     onOpenChange={setShowSettingDialog}
                                     defaultCategory={undefined}
+                                    initialExpandedModelId={expandedModelId}
                                 />
                                 {selectedModelConfig?.customParameters && selectedModelConfig.customParameters.length > 0 && (
                                     <AdvancedSettingsDialog
@@ -1161,7 +1176,7 @@ const AiMultiGeneratorApp = forwardRef<AiAppRef, AppProps>(({
                             variant="default"
                             // size="sm"
                             // className="md:absolute bottom-1 right-5 h-7 px-2 text-xs rounded-lg z-10 mt-2 md:mt-0 self-end md:self-auto w-full md:w-auto"
-                            className='w-full '
+                            className='w-full bg-gradient-to-r from-primary/90 via-primary to-primary/90 hover:from-primary hover:via-primary/95 hover:to-primary backdrop-blur-md shadow-lg hover:shadow-xl transition-all duration-300 border border-primary-foreground/10'
 
                             disabled={generateButtonDisabled || (activeTasks?.length || 0) >= maxGenQueen}
                         // onClick={() => toast.info('Quick Gen (sample button)')}

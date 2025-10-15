@@ -1,15 +1,13 @@
 "use client"
 
 import React, { useState } from 'react';
-import { Key, Eye, EyeOff, ChevronDown, ChevronUp } from 'lucide-react';
+import { Key, Eye, EyeOff } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/shadcn-ui/card";
 import { Input } from "@/components/ui/shadcn-ui/input";
 import { Label } from "@/components/ui/shadcn-ui/label";
 import { Switch } from "@/components/ui/shadcn-ui/switch";
 import { Button } from "@/components/ui/shadcn-ui/button";
 import { Badge } from "@/components/ui/shadcn-ui/badge";
-import { Separator } from "@/components/ui/shadcn-ui/separator";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/shadcn-ui/collapsible";
 import { useProviderSettings } from '@/hooks/useProviderSettings';
 import { ProviderName } from '@/types/providers';
 import { toast } from 'sonner';
@@ -23,26 +21,16 @@ export function ProviderSettings({ className }: ProviderSettingsProps) {
   const { t } = useTranslation();
   const {
     providersConfig,
-    modelTogglesConfig,
     setApiKey,
     toggleProvider,
-    toggleModel,
     getProviderModels,
   } = useProviderSettings();
 
   const [visibleKeys, setVisibleKeys] = useState<Record<ProviderName, boolean>>({} as any);
-  const [expandedProviders, setExpandedProviders] = useState<Record<ProviderName, boolean>>({} as any);
   const [pendingApiKeys, setPendingApiKeys] = useState<Record<ProviderName, string>>({} as any);
 
   const toggleKeyVisibility = (provider: ProviderName) => {
     setVisibleKeys(prev => ({
-      ...prev,
-      [provider]: !prev[provider],
-    }));
-  };
-
-  const toggleProviderExpanded = (provider: ProviderName) => {
-    setExpandedProviders(prev => ({
       ...prev,
       [provider]: !prev[provider],
     }));
@@ -64,20 +52,7 @@ export function ProviderSettings({ className }: ProviderSettingsProps) {
 
   const handleProviderToggle = (provider: ProviderName, enabled: boolean) => {
     toggleProvider(provider, enabled);
-
-    // Auto-expand the provider when enabled
-    if (enabled) {
-      setExpandedProviders(prev => ({
-        ...prev,
-        [provider]: false, // Keep models collapsed initially, just show API key input
-      }));
-    }
-
     toast.success(`${providersConfig[provider].displayName} ${enabled ? 'enabled' : 'disabled'}`);
-  };
-
-  const handleModelToggle = (provider: ProviderName, modelId: string, modelType: 'image' | 'video', enabled: boolean) => {
-    toggleModel(provider, modelId, modelType, enabled);
   };
 
   const providers = Object.keys(providersConfig) as ProviderName[];
@@ -96,12 +71,6 @@ export function ProviderSettings({ className }: ProviderSettingsProps) {
           {providers.map((provider) => {
             const config = providersConfig[provider];
             const { imageModels, videoModels } = getProviderModels(provider);
-            const modelToggles = modelTogglesConfig[provider];
-            const isExpanded = expandedProviders[provider];
-
-            // Count enabled models
-            const enabledImageCount = modelToggles?.imageModels?.filter(m => m.enabled).length || 0;
-            const enabledVideoCount = modelToggles?.videoModels?.filter(m => m.enabled).length || 0;
 
             return (
               <Card key={provider}>
@@ -123,10 +92,10 @@ export function ProviderSettings({ className }: ProviderSettingsProps) {
                       {config.enabled && (
                         <>
                           <Badge variant="secondary" className="text-xs">
-                            {enabledImageCount} {t('components:provider-settings.image')}
+                            {imageModels.length} {t('components:provider-settings.image')}
                           </Badge>
                           <Badge variant="secondary" className="text-xs">
-                            {enabledVideoCount} {t('components:provider-settings.video')}
+                            {videoModels.length} {t('components:provider-settings.video')}
                           </Badge>
                         </>
                       )}
@@ -175,126 +144,6 @@ export function ProviderSettings({ className }: ProviderSettingsProps) {
                         </Button>
                       </div>
                     </div>
-
-                    <Separator />
-
-                    {/* Models Section */}
-                    <Collapsible
-                      open={isExpanded}
-                      onOpenChange={() => toggleProviderExpanded(provider)}
-                    >
-                      <CollapsibleTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          className="w-full justify-between p-0 h-auto hover:bg-transparent"
-                        >
-                          <span className="text-sm font-medium">
-                            {t('components:provider-settings.manageModels')}
-                          </span>
-                          {isExpanded ? (
-                            <ChevronUp className="h-4 w-4" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4" />
-                          )}
-                        </Button>
-                      </CollapsibleTrigger>
-
-                      <CollapsibleContent className="space-y-4 mt-4">
-                        {/* Image Models */}
-                        {imageModels.length > 0 && (
-                          <div className="space-y-2">
-                            <Label className="text-xs font-semibold text-muted-foreground uppercase">
-                              {t('components:provider-settings.imageModels')} ({imageModels.length})
-                            </Label>
-                            <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto">
-                              {imageModels.map((model) => {
-                                const toggle = modelToggles?.imageModels?.find(m => m.modelId === model.id);
-                                const isEnabled = toggle?.enabled ?? true;
-
-                                return (
-                                  <div
-                                    key={model.id}
-                                    className="flex items-center justify-between p-2 rounded-md border bg-card hover:bg-accent/50 transition-colors"
-                                  >
-                                    <div className="flex-1 min-w-0">
-                                      <div className="flex items-center gap-2">
-                                        <span className="text-sm font-medium truncate">
-                                          {model.label}
-                                        </span>
-                                        {model.badge && model.badge.length > 0 && (
-                                          <Badge variant="outline" className="text-xs">
-                                            {model.badge[0]}
-                                          </Badge>
-                                        )}
-                                      </div>
-                                      {model.description && (
-                                        <p className="text-xs text-muted-foreground truncate mt-0.5">
-                                          {model.description}
-                                        </p>
-                                      )}
-                                    </div>
-                                    <Switch
-                                      checked={isEnabled}
-                                      onCheckedChange={(checked) =>
-                                        handleModelToggle(provider, model.id, 'image', checked)
-                                      }
-                                      className="ml-2"
-                                    />
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Video Models */}
-                        {videoModels.length > 0 && (
-                          <div className="space-y-2">
-                            <Label className="text-xs font-semibold text-muted-foreground uppercase">
-                              {t('components:provider-settings.videoModels')} ({videoModels.length})
-                            </Label>
-                            <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto">
-                              {videoModels.map((model) => {
-                                const toggle = modelToggles?.videoModels?.find(m => m.modelId === model.id);
-                                const isEnabled = toggle?.enabled ?? true;
-
-                                return (
-                                  <div
-                                    key={model.id}
-                                    className="flex items-center justify-between p-2 rounded-md border bg-card hover:bg-accent/50 transition-colors"
-                                  >
-                                    <div className="flex-1 min-w-0">
-                                      <div className="flex items-center gap-2">
-                                        <span className="text-sm font-medium truncate">
-                                          {model.label}
-                                        </span>
-                                        {model.badge && model.badge.length > 0 && (
-                                          <Badge variant="outline" className="text-xs">
-                                            {model.badge[0]}
-                                          </Badge>
-                                        )}
-                                      </div>
-                                      {model.description && (
-                                        <p className="text-xs text-muted-foreground truncate mt-0.5">
-                                          {model.description}
-                                        </p>
-                                      )}
-                                    </div>
-                                    <Switch
-                                      checked={isEnabled}
-                                      onCheckedChange={(checked) =>
-                                        handleModelToggle(provider, model.id, 'video', checked)
-                                      }
-                                      className="ml-2"
-                                    />
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                      </CollapsibleContent>
-                    </Collapsible>
                   </CardContent>
                 )}
               </Card>

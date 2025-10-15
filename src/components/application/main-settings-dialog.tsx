@@ -6,6 +6,8 @@ import {
   Key,
   Info,
   Globe,
+  Palette,
+  Layers,
 } from "lucide-react"
 import { useTranslation } from 'react-i18next'
 
@@ -37,19 +39,24 @@ import {
 } from "@/components/ui/shadcn-ui/sidebar"
 import { ProviderSettings } from "./provider-settings"
 import { LanguageSettings } from "./language-settings"
+import { ThemeSettings } from "./theme-settings"
+import { ModelSettings } from "./model-settings"
 
 interface MainSettingsDialogProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   defaultCategory?: string;
+  initialExpandedModelId?: string;
 }
 
-export function MainSettingsDialog({ open, onOpenChange, defaultCategory }: MainSettingsDialogProps) {
+export function MainSettingsDialog({ open, onOpenChange, defaultCategory, initialExpandedModelId }: MainSettingsDialogProps) {
   const { t } = useTranslation();
   const [internalOpen, setInternalOpen] = React.useState(false)
 
   const settingsCategories = React.useMemo(() => [
     { name: t('components:settings-dialog.apiProviders'), icon: Key, component: "providers" },
+    { name: t('components:settings-dialog.models'), icon: Layers, component: "models" },
+    { name: "Theme", icon: Palette, component: "theme" },
     { name: t('components:settings-dialog.language'), icon: Globe, component: "language" },
     { name: t('components:settings-dialog.about'), icon: Info, component: "about" },
   ], [t]);
@@ -58,6 +65,13 @@ export function MainSettingsDialog({ open, onOpenChange, defaultCategory }: Main
     defaultCategory || settingsCategories[0]?.name
   )
 
+  // Auto-switch to Models tab if initialExpandedModelId is provided
+  React.useEffect(() => {
+    if (initialExpandedModelId) {
+      setSelectedCategory(t('components:settings-dialog.models'))
+    }
+  }, [initialExpandedModelId, t])
+
   // Use controlled or uncontrolled state
   const isControlled = open !== undefined && onOpenChange !== undefined
   const dialogOpen = isControlled ? open : internalOpen
@@ -65,11 +79,17 @@ export function MainSettingsDialog({ open, onOpenChange, defaultCategory }: Main
 
   const renderContent = () => {
     const apiProvidersLabel = t('components:settings-dialog.apiProviders');
+    const modelsLabel = t('components:settings-dialog.models');
+    const themeLabel = "Theme";
     const languageLabel = t('components:settings-dialog.language');
     const aboutLabel = t('components:settings-dialog.about');
 
     if (selectedCategory === apiProvidersLabel) {
       return <ProviderSettings />
+    } else if (selectedCategory === modelsLabel) {
+      return <ModelSettings initialExpandedModelId={initialExpandedModelId} />
+    } else if (selectedCategory === themeLabel) {
+      return <ThemeSettings />
     } else if (selectedCategory === languageLabel) {
       return <LanguageSettings />
     } else if (selectedCategory === aboutLabel) {

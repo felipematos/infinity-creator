@@ -87,10 +87,16 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
   const isMobile = useIsMobile();
   /* ----------------------- user data ralated ----------------------- */
   const tempFalApiKey = useSettingValue<string>("falApiKey");
-  const handle_options = {
+  // Get API key directly from store as fallback - use useMemo to make it reactive
+  const apiKeyToUse = useMemo(() => {
+    const directApiKey = useUserSettingStore.getState().getSetting('falApiKey') as string;
+    return tempFalApiKey || directApiKey;
+  }, [tempFalApiKey]);
+
+  const handle_options = useMemo(() => ({
     isClient: true,
-    customApiKey: tempFalApiKey,
-  }
+    customApiKey: apiKeyToUse,
+  }), [apiKeyToUse]);
 
 
 
@@ -1299,7 +1305,7 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
       {true && (
         <div
           ref={containerRef}
-          className={`relative bg-white rounded-lg overflow-hidden w-full ${className}`}
+          className={`relative bg-background rounded-lg overflow-hidden w-full ${className}`}
           style={{ height: containerHeight }}
           // onDrop={e => {
           //   e.preventDefault();
@@ -1319,7 +1325,7 @@ export default function MinimalInfiniteCanvas({ className = "", containerHeight 
           >
             <ContextMenuTrigger asChild>
               <div
-                className="relative bg-background overflow-hidden w-full h-full"
+                className="relative bg-background canvas-dot-grid overflow-hidden w-full h-full"
                 style={{
                   height: `${canvasSize.height}px`,
                   width: `${canvasSize.width}px`,

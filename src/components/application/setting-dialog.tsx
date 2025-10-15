@@ -9,7 +9,13 @@ import {
   CheckIcon,
   WandSparkles,
   DollarSign, PlusCircle, Trash2,
-  Menu
+  Menu,
+  Search,
+  Info,
+  ExternalLink,
+  Filter,
+  ChevronUp,
+  ChevronDown
 } from "lucide-react"
 
 import {
@@ -69,6 +75,7 @@ interface ModelSettingsDialogProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   triggerText?: string;
+  onOpenModelDetails?: (modelId: string) => void;
 }
 
 // Get icon for model category
@@ -88,10 +95,15 @@ export function ModelSettingsDialog({
   currentModel,
   open,
   onOpenChange,
-  triggerText = "Choose Settings"
+  triggerText = "Choose Settings",
+  onOpenModelDetails
 }: ModelSettingsDialogProps) {
 
   const [selectedCategory, setSelectedCategory] = React.useState<string>("")
+  const [searchQuery, setSearchQuery] = React.useState("")
+  const [selectedProviders, setSelectedProviders] = React.useState<string[]>([])
+  const [maxCost, setMaxCost] = React.useState<number | null>(null)
+  const [showFilters, setShowFilters] = React.useState(false)
 
   // Use controlled or uncontrolled state
   const [internalDialogOpen, setInternalDialogOpen] = React.useState(false)
@@ -141,6 +153,15 @@ export function ModelSettingsDialog({
     return flatModels.find((m) => m.id === currentModel)
   }, [flatModels, currentModel])
 
+  // Get all unique providers
+  const allProviders = React.useMemo(() => {
+    const providers = new Set<string>()
+    Object.values(modelSeries).flat().forEach(model => {
+      model.provider?.forEach(p => providers.add(p))
+    })
+    return Array.from(providers).sort()
+  }, [modelSeries])
+
   // Click to select a model
   const handleModelClick = React.useCallback(
     (model: ModelSeriesSetting) => {
@@ -151,16 +172,62 @@ export function ModelSettingsDialog({
     },
     [onModelSelect]
   )
-  // Model list under the current category
-  const list = React.useMemo<ModelSeriesSetting[]>(
-    () => (selectedCategory ? modelSeries[selectedCategory] ?? [] : []),
-    [modelSeries, selectedCategory]
+
+  // Handle opening model details
+  const handleViewDetails = React.useCallback(
+    (e: React.MouseEvent, modelId: string) => {
+      e.stopPropagation()
+      onOpenModelDetails?.(modelId)
+    },
+    [onOpenModelDetails]
   )
+
+  // Model list under the current category with filters applied
+  const list = React.useMemo<ModelSeriesSetting[]>(() => {
+    let models = selectedCategory ? modelSeries[selectedCategory] ?? [] : []
+
+    // Apply search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase()
+      models = models.filter(model =>
+        model.label?.toLowerCase().includes(query) ||
+        model.description?.toLowerCase().includes(query) ||
+        model.tag?.some(tag => tag.toLowerCase().includes(query)) ||
+        model.provider?.some(p => p.toLowerCase().includes(query))
+      )
+    }
+
+    // Apply provider filter
+    if (selectedProviders.length > 0) {
+      models = models.filter(model =>
+        model.provider?.some(p => selectedProviders.includes(p))
+      )
+    }
+
+    // Apply cost filter
+    if (maxCost !== null) {
+      models = models.filter(model => {
+        if (!model.useCredits) return true
+        return (model.useCredits / 10) <= maxCost
+      })
+    }
+
+    return models
+  }, [modelSeries, selectedCategory, searchQuery, selectedProviders, maxCost])
+
+  // Toggle provider filter
+  const toggleProvider = (provider: string) => {
+    setSelectedProviders(prev =>
+      prev.includes(provider)
+        ? prev.filter(p => p !== provider)
+        : [...prev, provider]
+    )
+  }
 
   return (
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       <DialogTrigger asChild>
-        <div className='flex flex-wrap gap-1 items-center hover:bg-foreground/10 rounded-md p-2 cursor-pointer border border-foreground'>
+        <div className='flex flex-wrap gap-1 items-center bg-gradient-to-br from-card/60 to-card/40 hover:from-card/70 hover:to-card/50 backdrop-blur-md rounded-md p-2 cursor-pointer border border-foreground/20 shadow-lg transition-all duration-300'>
           <Menu className="h-4 w-4" />
           {currentModelObj && (
             <Badge className="ml-1 text-xs" variant="outline">
@@ -170,13 +237,18 @@ export function ModelSettingsDialog({
           {currentModelObj && (
             <Badge className="ml-1 text-xs">
               {currentModelObj?.label || currentModel}
+              {currentModelObj?.provider && currentModelObj.provider.length > 0 && (
+                <span className="ml-1 opacity-70">
+                  ({currentModelObj.provider.join(', ')})
+                </span>
+              )}
             </Badge>
           )}
         </div>
       </DialogTrigger>
 
       <DialogContent className="max-w-[90vw] md:max-w-[65vw] max-h-[50vh] md:max-h-[80vh] overflow-y-auto w-full">
-        <DialogTitle className="sr-only">Model Settings</DialogTitle>
+        <DialogTitle className="sr-only">Models</DialogTitle>
         <DialogDescription className="sr-only">
           Choose the model you want to use
         </DialogDescription>
@@ -211,7 +283,7 @@ export function ModelSettingsDialog({
                 <Breadcrumb>
                   <BreadcrumbList>
                     <BreadcrumbItem className="hidden md:block">
-                      <BreadcrumbLink href="#">Model Settings</BreadcrumbLink>
+                      <BreadcrumbLink href="#">Models</BreadcrumbLink>
                     </BreadcrumbItem>
                     <BreadcrumbSeparator className="hidden md:block" />
                     <BreadcrumbItem>
@@ -245,6 +317,100 @@ export function ModelSettingsDialog({
               </div>
             </div>
 
+            {/* Search and Filters */}
+            <div className="space-y-3 px-1">
+              {/* Search Bar */}
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search models..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+
+              {/* Filter Toggle and Content */}
+              <div className="space-y-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowFilters(!showFilters)}
+                  className="w-full justify-between"
+                >
+                  <span className="flex items-center gap-2">
+                    <Filter className="h-4 w-4" />
+                    Filters
+                    {(selectedProviders.length > 0 || maxCost !== null) && (
+                      <Badge variant="secondary" className="text-xs">
+                        {selectedProviders.length + (maxCost !== null ? 1 : 0)}
+                      </Badge>
+                    )}
+                  </span>
+                  {showFilters ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                </Button>
+
+                {showFilters && (
+                  <Card className="p-3 space-y-3">
+                    {/* Provider Filter */}
+                    <div className="space-y-2">
+                      <Label className="text-xs font-semibold">Provider</Label>
+                      <div className="flex flex-wrap gap-1">
+                        {allProviders.map(provider => (
+                          <Badge
+                            key={provider}
+                            variant={selectedProviders.includes(provider) ? "default" : "outline"}
+                            className="cursor-pointer text-xs"
+                            onClick={() => toggleProvider(provider)}
+                          >
+                            {provider}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Cost Filter */}
+                    <div className="space-y-2">
+                      <Label className="text-xs font-semibold">Max Cost (credits)</Label>
+                      <div className="flex gap-2 items-center">
+                        <Input
+                          type="number"
+                          placeholder="No limit"
+                          value={maxCost ?? ""}
+                          onChange={(e) => setMaxCost(e.target.value ? Number(e.target.value) : null)}
+                          className="flex-1"
+                        />
+                        {maxCost !== null && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setMaxCost(null)}
+                          >
+                            Clear
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Clear All Filters */}
+                    {(selectedProviders.length > 0 || maxCost !== null) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedProviders([])
+                          setMaxCost(null)
+                        }}
+                        className="w-full"
+                      >
+                        Clear All Filters
+                      </Button>
+                    )}
+                  </Card>
+                )}
+              </div>
+            </div>
+
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-1">
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 llg:grid-cols-5 gap-2">
                 {list.length > 0 ? (
@@ -266,7 +432,7 @@ export function ModelSettingsDialog({
                             <div className='flex flex-wrap gap-1'>
                               {model?.useCredits && (
                                 <Badge variant="outline" className="text-xs flex-shrink-0 capitalize">
-                           
+
                                   <DollarSign className='ml-1 h-4 text-[#facc15]' />
                                   {model?.useCredits/10}
                                 </Badge>
@@ -278,33 +444,51 @@ export function ModelSettingsDialog({
                             <CardDescription className="hidden md:block">
                               {model.description.length > 50 ? model.description.slice(0, 50) + "..." : model.description}
                             </CardDescription>
-
+                            {model.provider && model.provider.length > 0 && (
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {model.provider.map((provider) => (
+                                  <Badge key={provider} variant="secondary" className="text-xs">
+                                    {provider}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
 
                           </CardContent>
-                          <CardFooter className="flex flex-wrap gap-1 items-end">
-                            {Array.isArray(model?.tag) &&
-                              model.tag.map((tag) => (
-                                <Badge
-                                  key={tag}
-                                  variant={isSelected ? "default" : "secondary"}
-                                  className={`text-xs flex-shrink-0 capitalize ${isSelected ? "bg-primary text-primary-foreground" : ""}`}
-                                >
-                                  {tag}
-                                </Badge>
-                              ))}
-                            {Array.isArray(model?.badge) &&
-                              model.badge.map((badge) => (
-                                <Badge
-                                  key={badge}
-                                  variant="outline"
-                                  className="text-xs flex-shrink-0 capitalize hidden md:block"
-                                >
-                                  {badge}
-                                </Badge>
-                              ))}
-
-
-
+                          <CardFooter className="flex flex-wrap gap-1 items-end justify-between">
+                            <div className="flex flex-wrap gap-1">
+                              {Array.isArray(model?.tag) &&
+                                model.tag.map((tag) => (
+                                  <Badge
+                                    key={tag}
+                                    variant={isSelected ? "default" : "secondary"}
+                                    className={`text-xs flex-shrink-0 capitalize ${isSelected ? "bg-primary text-primary-foreground" : ""}`}
+                                  >
+                                    {tag}
+                                  </Badge>
+                                ))}
+                              {Array.isArray(model?.badge) &&
+                                model.badge.map((badge) => (
+                                  <Badge
+                                    key={badge}
+                                    variant="outline"
+                                    className="text-xs flex-shrink-0 capitalize hidden md:block"
+                                  >
+                                    {badge}
+                                  </Badge>
+                                ))}
+                            </div>
+                            {onOpenModelDetails && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 ml-auto"
+                                onClick={(e) => handleViewDetails(e, model.id)}
+                                title="View model details"
+                              >
+                                <Info className="h-3 w-3" />
+                              </Button>
+                            )}
                           </CardFooter>
                           {/* // test */}
                           {/* <div className='flex flex-wrap gap-1 px-4'>

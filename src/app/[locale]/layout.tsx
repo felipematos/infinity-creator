@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "@/style/globals.css";
 
 import TranslationsProvider from '@/components/provider/TranslationsProvider';
+import { ThemeProvider } from '@/components/provider/ThemeProvider';
 import i18nConfig from '@/lib/i18n/i18nConfig';
 import initTranslations from '@/lib/i18n/i18n';
 import AnalyzeProvider from '@/components/provider/AnalyzeProvider';
@@ -41,7 +42,7 @@ export default async function PageLayout(props: Props) {
   const { t, resources } = await initTranslations(locale, i18nNamespaces);
 
   return (
-    <div>
+    <ThemeProvider>
       <AnalyzeProvider />
       <div
         className={`antialiased ${inter.className}`}
@@ -55,6 +56,6 @@ export default async function PageLayout(props: Props) {
 
         </TranslationsProvider>
       </div>
-    </div>
+    </ThemeProvider>
   );
 }
