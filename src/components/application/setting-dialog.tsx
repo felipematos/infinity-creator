@@ -13,9 +13,7 @@ import {
   Search,
   Info,
   ExternalLink,
-  Filter,
-  ChevronUp,
-  ChevronDown
+  Filter
 } from "lucide-react"
 
 import {
@@ -26,7 +24,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/shadcn-ui//breadcrumb"
-import { Input, Badge, Button, Label, Textarea, } from "@/components/ui/"
+import { Input, Badge, Button, Label, Textarea, Slider, Checkbox } from "@/components/ui/"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/shadcn-ui//select"
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/shadcn-ui//card"
@@ -103,7 +101,6 @@ export function ModelSettingsDialog({
   const [searchQuery, setSearchQuery] = React.useState("")
   const [selectedProviders, setSelectedProviders] = React.useState<string[]>([])
   const [maxCost, setMaxCost] = React.useState<number | null>(null)
-  const [showFilters, setShowFilters] = React.useState(false)
 
   // Use controlled or uncontrolled state
   const [internalDialogOpen, setInternalDialogOpen] = React.useState(false)
@@ -215,15 +212,6 @@ export function ModelSettingsDialog({
     return models
   }, [modelSeries, selectedCategory, searchQuery, selectedProviders, maxCost])
 
-  // Toggle provider filter
-  const toggleProvider = (provider: string) => {
-    setSelectedProviders(prev =>
-      prev.includes(provider)
-        ? prev.filter(p => p !== provider)
-        : [...prev, provider]
-    )
-  }
-
   return (
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       <DialogTrigger asChild>
@@ -277,118 +265,139 @@ export function ModelSettingsDialog({
             </SidebarContent>
           </Sidebar>
 
-          <div className="flex flex-1 flex-col overflow-y-auto relative w-full">
-            <header className="flex h-16 hidden md:block shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-              <div className="flex items-center gap-2 px-4">
-                <Breadcrumb>
-                  <BreadcrumbList>
-                    <BreadcrumbItem className="hidden md:block">
-                      <BreadcrumbLink href="#">Models</BreadcrumbLink>
-                    </BreadcrumbItem>
-                    <BreadcrumbSeparator className="hidden md:block" />
-                    <BreadcrumbItem>
-                      <BreadcrumbPage className="capitalize">
-                        {selectedCategory
-                          .split(" ")
-                          .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
-                          .join(" ")}
-                      </BreadcrumbPage>
-                    </BreadcrumbItem>
-                  </BreadcrumbList>
-                </Breadcrumb>
-              </div>
-            </header>
+          <div className="flex flex-1 flex-col relative w-full">
+            {/* Fixed Header Section with Search and Filters */}
+            <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b pb-3">
+              <header className="flex h-16 hidden md:flex shrink-0 items-center gap-2">
+                <div className="flex items-center gap-2 px-4">
+                  <Breadcrumb>
+                    <BreadcrumbList>
+                      <BreadcrumbItem className="hidden md:block">
+                        <BreadcrumbLink href="#">Models</BreadcrumbLink>
+                      </BreadcrumbItem>
+                      <BreadcrumbSeparator className="hidden md:block" />
+                      <BreadcrumbItem>
+                        <BreadcrumbPage className="capitalize">
+                          {selectedCategory
+                            .split(" ")
+                            .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
+                            .join(" ")}
+                        </BreadcrumbPage>
+                      </BreadcrumbItem>
+                    </BreadcrumbList>
+                  </Breadcrumb>
+                </div>
+              </header>
 
-            {/* Mobile 分类选择 */}
-            <div className="md:hidden pb-4 z-10">
-              <div className="flex flex-wrap gap-2 ">
-                {modelCategories.map((category) => (
-                  <Button
-                    key={category.name}
-                    variant={selectedCategory === category.name ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setSelectedCategory(category.name)}
-                    className="flex-shrink-0 gap-1"
-                  >
-                    <category.icon className="h-3 w-3" />
-                    <span className="text-xs capitalize">{category.displayName}</span>
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            {/* Search and Filters */}
-            <div className="space-y-3 px-1">
-              {/* Search Bar */}
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search models..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
-                />
+              {/* Mobile category selection */}
+              <div className="md:hidden pb-3 px-1">
+                <div className="flex flex-wrap gap-2">
+                  {modelCategories.map((category) => (
+                    <Button
+                      key={category.name}
+                      variant={selectedCategory === category.name ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setSelectedCategory(category.name)}
+                      className="flex-shrink-0 gap-1"
+                    >
+                      <category.icon className="h-3 w-3" />
+                      <span className="text-xs capitalize">{category.displayName}</span>
+                    </Button>
+                  ))}
+                </div>
               </div>
 
-              {/* Filter Toggle and Content */}
-              <div className="space-y-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowFilters(!showFilters)}
-                  className="w-full justify-between"
-                >
-                  <span className="flex items-center gap-2">
-                    <Filter className="h-4 w-4" />
-                    Filters
-                    {(selectedProviders.length > 0 || maxCost !== null) && (
-                      <Badge variant="secondary" className="text-xs">
-                        {selectedProviders.length + (maxCost !== null ? 1 : 0)}
-                      </Badge>
-                    )}
-                  </span>
-                  {showFilters ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                </Button>
+              {/* Search and Filters - Always Visible */}
+              <div className="space-y-3 px-1">
+                {/* Search Bar */}
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search models..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
 
-                {showFilters && (
-                  <Card className="p-3 space-y-3">
-                    {/* Provider Filter */}
-                    <div className="space-y-2">
-                      <Label className="text-xs font-semibold">Provider</Label>
-                      <div className="flex flex-wrap gap-1">
-                        {allProviders.map(provider => (
-                          <Badge
-                            key={provider}
-                            variant={selectedProviders.includes(provider) ? "default" : "outline"}
-                            className="cursor-pointer text-xs"
-                            onClick={() => toggleProvider(provider)}
-                          >
-                            {provider}
-                          </Badge>
-                        ))}
-                      </div>
+                {/* Filters - Always Expanded */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <div className="flex items-center gap-2">
+                      <Filter className="h-4 w-4" />
+                      <Label className="text-sm font-semibold">Filters</Label>
+                      {(selectedProviders.length > 0 || maxCost !== null) && (
+                        <Badge variant="secondary" className="text-xs">
+                          {selectedProviders.length + (maxCost !== null ? 1 : 0)}
+                        </Badge>
+                      )}
                     </div>
 
-                    {/* Cost Filter */}
-                    <div className="space-y-2">
-                      <Label className="text-xs font-semibold">Max Cost (credits)</Label>
-                      <div className="flex gap-2 items-center">
-                        <Input
-                          type="number"
-                          placeholder="No limit"
-                          value={maxCost ?? ""}
-                          onChange={(e) => setMaxCost(e.target.value ? Number(e.target.value) : null)}
-                          className="flex-1"
+                    {/* Max Cost Slider - Upper Right */}
+                    <div className="flex items-center gap-2">
+                      <Label className="text-xs font-semibold whitespace-nowrap">Max Cost</Label>
+                      <div className="flex items-center gap-2 min-w-[120px]">
+                        <Slider
+                          value={[maxCost ?? 10]}
+                          min={0}
+                          max={10}
+                          step={0.5}
+                          onValueChange={(value) => setMaxCost(value[0] === 10 ? null : value[0])}
+                          className="w-20"
                         />
-                        {maxCost !== null && (
+                        <span className="text-xs font-mono w-8 text-right">
+                          {maxCost ?? "∞"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Card className="p-3 space-y-3">
+                    {/* Provider Filter with Checkboxes */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs font-semibold">Provider</Label>
+                        <div className="flex gap-1">
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setMaxCost(null)}
+                            className="h-6 text-xs px-2"
+                            onClick={() => setSelectedProviders(allProviders)}
                           >
-                            Clear
+                            Select All
                           </Button>
-                        )}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 text-xs px-2"
+                            onClick={() => setSelectedProviders([])}
+                          >
+                            Select None
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {allProviders.map(provider => (
+                          <div key={provider} className="flex items-center space-x-2">
+                            <Checkbox
+                              id={`provider-${provider}`}
+                              checked={selectedProviders.includes(provider)}
+                              onCheckedChange={(checked) => {
+                                if (checked) {
+                                  setSelectedProviders(prev => [...prev, provider])
+                                } else {
+                                  setSelectedProviders(prev => prev.filter(p => p !== provider))
+                                }
+                              }}
+                            />
+                            <label
+                              htmlFor={`provider-${provider}`}
+                              className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                            >
+                              {provider}
+                            </label>
+                          </div>
+                        ))}
                       </div>
                     </div>
 
@@ -407,132 +416,112 @@ export function ModelSettingsDialog({
                       </Button>
                     )}
                   </Card>
-                )}
+                </div>
               </div>
             </div>
 
-            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-1">
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 llg:grid-cols-5 gap-2">
-                {list.length > 0 ? (
-                  list.map((model) => {
-                    const isSelected = currentModel === model.id;
-                    return (
-                      <div
-                        key={model.id}
-                        className={`relative rounded-lg cursor-pointer transition-all hover:scale-102 ${
-                          isSelected
-                            ? "border-primary ring-4 ring-primary/40 shadow-xl shadow-primary/30 bg-primary/5"
-                            : "border-border hover:border-primary/60 hover:shadow-md hover:bg-accent/50"
-                        }`}
-                        onClick={() => handleModelClick(model)}
-                      >
-                        <Card className={`border-0 h-full relative ${isSelected ? "bg-primary/10" : ""}`}>
-                          <CardHeader className="flex flex-wrap gap-1 items-center justify-between">
-                            <CardTitle className={`capitalize ${isSelected ? "text-primary" : ""}`}>{model.label}</CardTitle>
-                            <div className='flex flex-wrap gap-1'>
-                              {model?.useCredits && (
-                                <Badge variant="outline" className="text-xs flex-shrink-0 capitalize">
-
-                                  <DollarSign className='ml-1 h-4 text-[#facc15]' />
-                                  {model?.useCredits/10}
-                                </Badge>
-                              )}
-                            </div>
-                          </CardHeader>
-
-                          <CardContent className="flex flex-wrap gap-1 items-end">
-                            <CardDescription className="hidden md:block">
-                              {model.description.length > 50 ? model.description.slice(0, 50) + "..." : model.description}
-                            </CardDescription>
-                            {model.provider && model.provider.length > 0 && (
-                              <div className="flex flex-wrap gap-1 mt-1">
-                                {model.provider.map((provider) => (
-                                  <Badge key={provider} variant="secondary" className="text-xs">
-                                    {provider}
+            {/* Scrollable Model List */}
+            <div className="flex-1 overflow-y-auto p-1 pt-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 llg:grid-cols-5 gap-2">
+                  {list.length > 0 ? (
+                    list.map((model) => {
+                      const isSelected = currentModel === model.id;
+                      return (
+                        <div
+                          key={model.id}
+                          className={`relative rounded-lg cursor-pointer transition-all hover:scale-102 ${
+                            isSelected
+                              ? "border-primary ring-4 ring-primary/40 shadow-xl shadow-primary/30 bg-primary/5"
+                              : "border-border hover:border-primary/60 hover:shadow-md hover:bg-accent/50"
+                          }`}
+                          onClick={() => handleModelClick(model)}
+                        >
+                          <Card className={`border-0 h-full relative ${isSelected ? "bg-primary/10" : ""}`}>
+                            <CardHeader className="flex flex-wrap gap-1 items-center justify-between">
+                              <CardTitle className={`capitalize ${isSelected ? "text-primary" : ""}`}>{model.label}</CardTitle>
+                              <div className='flex flex-wrap gap-1 items-center'>
+                                {model?.useCredits && (
+                                  <Badge variant="outline" className="text-xs flex-shrink-0 capitalize">
+                                    <DollarSign className='ml-1 h-4 text-[#facc15]' />
+                                    {model?.useCredits/10}
                                   </Badge>
-                                ))}
+                                )}
+                                {model.provider && model.provider.length > 0 && (
+                                  <>
+                                    {model.provider.map((provider) => (
+                                      <Badge key={provider} variant="secondary" className="text-xs">
+                                        {provider}
+                                      </Badge>
+                                    ))}
+                                  </>
+                                )}
                               </div>
-                            )}
+                            </CardHeader>
 
-                          </CardContent>
-                          <CardFooter className="flex flex-wrap gap-1 items-end justify-between">
-                            <div className="flex flex-wrap gap-1">
-                              {Array.isArray(model?.tag) &&
-                                model.tag.map((tag) => (
-                                  <Badge
-                                    key={tag}
-                                    variant={isSelected ? "default" : "secondary"}
-                                    className={`text-xs flex-shrink-0 capitalize ${isSelected ? "bg-primary text-primary-foreground" : ""}`}
-                                  >
-                                    {tag}
-                                  </Badge>
-                                ))}
-                              {Array.isArray(model?.badge) &&
-                                model.badge.map((badge) => (
-                                  <Badge
-                                    key={badge}
-                                    variant="outline"
-                                    className="text-xs flex-shrink-0 capitalize hidden md:block"
-                                  >
-                                    {badge}
-                                  </Badge>
-                                ))}
+                            <CardContent className="flex flex-wrap gap-1 items-end">
+                              <CardDescription className="hidden md:block">
+                                {model.description.length > 50 ? model.description.slice(0, 50) + "..." : model.description}
+                              </CardDescription>
+                            </CardContent>
+                            <CardFooter className="flex flex-wrap gap-1 items-end justify-between">
+                              <div className="flex flex-wrap gap-1">
+                                {Array.isArray(model?.tag) &&
+                                  model.tag.map((tag) => (
+                                    <Badge
+                                      key={tag}
+                                      variant={isSelected ? "default" : "secondary"}
+                                      className={`text-xs flex-shrink-0 capitalize ${isSelected ? "bg-primary text-primary-foreground" : ""}`}
+                                    >
+                                      {tag}
+                                    </Badge>
+                                  ))}
+                                {Array.isArray(model?.badge) &&
+                                  model.badge.map((badge) => (
+                                    <Badge
+                                      key={badge}
+                                      variant="outline"
+                                      className="text-xs flex-shrink-0 capitalize hidden md:block"
+                                    >
+                                      {badge}
+                                    </Badge>
+                                  ))}
+                              </div>
+                              {onOpenModelDetails && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 ml-auto"
+                                  onClick={(e) => handleViewDetails(e, model.id)}
+                                  title="View model details"
+                                >
+                                  <Info className="h-3 w-3" />
+                                </Button>
+                              )}
+                            </CardFooter>
+                          </Card>
+
+                          {/* Unselected state overlay */}
+                          {!isSelected && (
+                            <div className="absolute inset-0 bg-background/20 rounded-lg pointer-events-none transition-opacity duration-200" />
+                          )}
+
+                          {/* Selected state checkmark */}
+                          {isSelected && (
+                            <div className="absolute bottom-2 right-2 bg-primary text-primary-foreground rounded-full p-2 shadow-lg shadow-primary/50 z-10 animate-in zoom-in-95 duration-200">
+                              <CheckIcon className="w-4 h-4" />
                             </div>
-                            {onOpenModelDetails && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 ml-auto"
-                                onClick={(e) => handleViewDetails(e, model.id)}
-                                title="View model details"
-                              >
-                                <Info className="h-3 w-3" />
-                              </Button>
-                            )}
-                          </CardFooter>
-                          {/* // test */}
-                          {/* <div className='flex flex-wrap gap-1 px-4'>
-                            {
-                              model?.apiInput?.rules?.map((rule) => (
-                                <Badge key={rule.to} variant="outline" className="text-xs flex-shrink-0 capitalize">
-                                  {rule.to}
-                                </Badge>
-                              ))
-                            }
-                          </div>
-                          <div className='flex flex-wrap gap-1 px-4'>
-                            {
-                              model?.apiInput?.endpoint &&
-                              <Badge variant="outline" className="text-xs flex-shrink-0">
-                                {`${model?.apiInput?.provider} api point: ${model?.apiInput?.endpoint}`}
-                              </Badge>
-
-                            }
-                          </div> */}
-                        </Card>
-
-                        {/* 未选中状态的 overlay */}
-                        {!isSelected && (
-                          <div className="absolute inset-0 bg-background/20 rounded-lg pointer-events-none transition-opacity duration-200" />
-                        )}
-
-                        {/* 选中状态对勾 */}
-                        {isSelected && (
-                          <div className="absolute bottom-2 right-2 bg-primary text-primary-foreground rounded-full p-2 shadow-lg shadow-primary/50 z-10 animate-in zoom-in-95 duration-200">
-                            <CheckIcon className="w-4 h-4" />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div className="col-span-full text-center text-muted-foreground py-8">
-                    No available models in this category
-                  </div>
-                )}
+                          )}
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="col-span-full text-center text-muted-foreground py-8">
+                      No available models in this category
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
         </SidebarProvider>
       </DialogContent>
 
@@ -749,7 +738,7 @@ export function AdapterModelSettingsDialog({
   return (
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" type="button" className="rounded-lg ">
+        <Button type="button" className="glassy-button backdrop-blur-md shadow-lg hover:shadow-xl transition-all duration-300 border border-primary-foreground/10">
           <WandSparkles className="h-4 w-4" />
           <span className="text-xs">{triggerText || "Style"}</span>
           {currentModelObj && (
@@ -1196,7 +1185,7 @@ export function PromptSettingsDialog({
   return (
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" type="button" className="rounded-lg">
+        <Button type="button" className="glassy-button backdrop-blur-md shadow-lg hover:shadow-xl transition-all duration-300 border border-primary-foreground/10">
           <WandSparkles className="h-4 w-4" />
 
           {triggerText}
