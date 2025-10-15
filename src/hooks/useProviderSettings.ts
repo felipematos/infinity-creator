@@ -21,7 +21,7 @@ export function useProviderSettings() {
 
   // Get providers configuration
   const providersConfig = useMemo(() => {
-    const stored = persistentSettings[PROVIDERS_STORAGE_KEY]?.value as Record<ProviderName, ProviderConfig> | undefined;
+    const stored = (persistentSettings[PROVIDERS_STORAGE_KEY]?.value ?? undefined) as Record<ProviderName, ProviderConfig> | undefined;
 
     // Always merge with defaults to pick up latest display names and new providers
     const defaultConfig: Record<ProviderName, ProviderConfig> = {} as any;

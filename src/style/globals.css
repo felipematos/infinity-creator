@@ -231,6 +231,45 @@
   .light [data-sidebar="menu-button"][data-active="true"] {
     background-color: oklch(0.92 0 0 / 0.6) !important;
   }
+
+  /* Theme-specific primary button styles with higher specificity */
+  .light button.glassy-button,
+  .light .glassy-button[data-slot="button"] {
+    background: linear-gradient(to right,
+      oklch(0.25 0 0 / 0.85),
+      oklch(0.20 0 0 / 0.90),
+      oklch(0.25 0 0 / 0.85)
+    ) !important;
+    color: oklch(0.98 0 0) !important;
+  }
+
+  .light button.glassy-button:hover,
+  .light .glassy-button[data-slot="button"]:hover {
+    background: linear-gradient(to right,
+      oklch(0.30 0 0 / 0.90),
+      oklch(0.25 0 0 / 0.95),
+      oklch(0.30 0 0 / 0.90)
+    ) !important;
+  }
+
+  .dark button.glassy-button,
+  .dark .glassy-button[data-slot="button"] {
+    background: linear-gradient(to right,
+      oklch(0.95 0 0 / 0.85),
+      oklch(1 0 0 / 0.90),
+      oklch(0.95 0 0 / 0.85)
+    ) !important;
+    color: oklch(0.15 0 0) !important;
+  }
+
+  .dark button.glassy-button:hover,
+  .dark .glassy-button[data-slot="button"]:hover {
+    background: linear-gradient(to right,
+      oklch(0.98 0 0 / 0.90),
+      oklch(1 0 0 / 0.95),
+      oklch(0.98 0 0 / 0.90)
+    ) !important;
+  }
 }
 
 @keyframes scroll {

@@ -270,7 +270,7 @@ export const CanvasSidebar: React.FC<CanvasSidebarProps> = ({
             {/* New Canvas Button */}
             <Dialog>
               <DialogTrigger asChild>
-                <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white" size="sm">
+                <Button className="w-full glassy-button backdrop-blur-md shadow-lg hover:shadow-xl transition-all duration-300 border border-primary-foreground/10" size="sm">
                   <Plus className="h-4 w-4 mr-2" />
                   {t('components:canvas-sidebar.newCanvas')}
                 </Button>

@@ -1014,9 +1014,8 @@ const AiMultiGeneratorApp = forwardRef<AiAppRef, AppProps>(({
                                                                 <Tooltip>
                                                                     <TooltipTrigger asChild>
                                                                         <Button
-                                                                            variant="ghost"
                                                                             type="button"
-                                                                            className={`rounded-lg ${!isSupported ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                                                            className={`glassy-button backdrop-blur-md shadow-lg hover:shadow-xl transition-all duration-300 border border-primary-foreground/10 ${!isSupported ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                                             disabled={disabled}
                                                                             onClick={() => {
                                                                                 if (!inputRefs.current[support.name]) return;
@@ -1056,9 +1055,8 @@ const AiMultiGeneratorApp = forwardRef<AiAppRef, AppProps>(({
                                                                 <Tooltip>
                                                                     <TooltipTrigger asChild>
                                                                         <Button
-                                                                            variant="ghost"
                                                                             type="button"
-                                                                            className={`rounded-lg ${!isSupported ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                                                            className={`glassy-button backdrop-blur-md shadow-lg hover:shadow-xl transition-all duration-300 border border-primary-foreground/10 ${!isSupported ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                                             disabled={disabled}
                                                                             onClick={() => {
                                                                                 if (!mediaInputRefs.current[support.name]) return;
@@ -1176,7 +1174,7 @@ const AiMultiGeneratorApp = forwardRef<AiAppRef, AppProps>(({
                             variant="default"
                             // size="sm"
                             // className="md:absolute bottom-1 right-5 h-7 px-2 text-xs rounded-lg z-10 mt-2 md:mt-0 self-end md:self-auto w-full md:w-auto"
-                            className='w-full bg-gradient-to-r from-primary/90 via-primary to-primary/90 hover:from-primary hover:via-primary/95 hover:to-primary backdrop-blur-md shadow-lg hover:shadow-xl transition-all duration-300 border border-primary-foreground/10'
+                            className='w-full glassy-button backdrop-blur-md shadow-lg hover:shadow-xl transition-all duration-300 border border-primary-foreground/10'
 
                             disabled={generateButtonDisabled || (activeTasks?.length || 0) >= maxGenQueen}
                         // onClick={() => toast.info('Quick Gen (sample button)')}
