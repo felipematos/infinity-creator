@@ -12,6 +12,7 @@ import { useProviderSettings } from '@/hooks/useProviderSettings';
 import { ProviderName } from '@/types/providers';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { ModelPlatformSync } from './model-platform-sync';
 
 interface ProviderSettingsProps {
   className?: string;
@@ -149,6 +150,11 @@ export function ProviderSettings({ className }: ProviderSettingsProps) {
               </Card>
             );
           })}
+        </div>
+
+        {/* Platform Model Sync */}
+        <div className="mt-6">
+          <ModelPlatformSync />
         </div>
       </div>
     </div>
